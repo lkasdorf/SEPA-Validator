@@ -6,6 +6,7 @@ use serde::Serialize;
 use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager, State};
 
+use crate::i18n::{self, t, tr, Lang};
 use crate::model::{Message, Severity, Status, ValidationResult};
 use crate::rules::Group;
 use crate::scanner;
@@ -69,6 +70,7 @@ pub fn start_validation(
     runs: State<'_, RunState>,
     paths: Vec<String>,
     disabled_rules: Option<Vec<Group>>,
+    lang: Option<Lang>,
     on_event: Channel<ValidationEvent>,
 ) {
     let runs = runs.inner().clone();
@@ -78,6 +80,7 @@ pub fn start_validation(
     // libxml types are not Send: build the Validator inside the thread.
     // The folder walk runs there too, so dropping a big folder can't block the UI thread.
     std::thread::spawn(move || {
+        let _lang = i18n::scope(lang.unwrap_or_default());
         let files: Vec<PathBuf> = scanner::expand_paths(paths.iter().map(PathBuf::from));
         let mut validator = Validator::new(dir).without_rules(disabled_rules.unwrap_or_default());
         run_batch(
@@ -134,7 +137,7 @@ fn crashed_result(file: &Path, payload: &(dyn std::any::Any + Send)) -> Validati
         .downcast_ref::<&str>()
         .map(|s| (*s).to_string())
         .or_else(|| payload.downcast_ref::<String>().cloned())
-        .unwrap_or_else(|| "unknown error".into());
+        .unwrap_or_else(|| t("unknown error", "unbekannter Fehler").into());
     ValidationResult {
         file: file
             .file_name()
@@ -149,7 +152,10 @@ fn crashed_result(file: &Path, payload: &(dyn std::any::Any + Send)) -> Validati
         warnings: 0,
         messages: vec![Message {
             severity: Severity::Error,
-            text: format!("Internal error while validating this file: {reason}"),
+            text: tr!(
+                "Internal error while validating this file: {reason}",
+                "Interner Fehler beim Prüfen dieser Datei: {reason}"
+            ),
             line: None,
             column: None,
             hint: None,
@@ -159,14 +165,16 @@ fn crashed_result(file: &Path, payload: &(dyn std::any::Any + Send)) -> Validati
 
 /// Write an export (chosen via the save dialog) to disk; see `check_export_path`.
 #[tauri::command]
-pub fn write_text_file(path: String, contents: String) -> Result<(), String> {
+pub fn write_text_file(path: String, contents: String, lang: Option<Lang>) -> Result<(), String> {
+    let _lang = i18n::scope(lang.unwrap_or_default());
     let path = check_export_path(&path, &["txt", "csv"])?;
     std::fs::write(path, contents).map_err(|e| e.to_string())
 }
 
 /// Save the pretty-printed XML of `source` (as shown in the viewer) to `target`.
 #[tauri::command]
-pub fn save_formatted(source: String, target: String) -> Result<(), String> {
+pub fn save_formatted(source: String, target: String, lang: Option<Lang>) -> Result<(), String> {
+    let _lang = i18n::scope(lang.unwrap_or_default());
     write_formatted_copy(Path::new(&source), &target)
 }
 
@@ -179,11 +187,23 @@ fn write_formatted_copy(source: &Path, target: &str) -> Result<(), String> {
         .ok()
         .is_some_and(|s| std::fs::canonicalize(&target).ok() == Some(s));
     if same_file {
-        return Err("Save the formatted file as a copy; the original stays untouched.".into());
+        return Err(t(
+            "Save the formatted file as a copy; the original stays untouched.",
+            "Die formatierte Datei als Kopie speichern; das Original bleibt unverändert.",
+        )
+        .into());
     }
     let formatted = crate::formatting::format_xml(source).map_err(|e| match e.line {
-        Some(line) => format!("Cannot format: {} (line {line})", e.message),
-        None => format!("Cannot format: {}", e.message),
+        Some(line) => tr!(
+            "Cannot format: {} (line {line})",
+            "Formatieren nicht möglich: {} (Zeile {line})",
+            e.message
+        ),
+        None => tr!(
+            "Cannot format: {}",
+            "Formatieren nicht möglich: {}",
+            e.message
+        ),
     })?;
     std::fs::write(target, formatted).map_err(|e| e.to_string())
 }
@@ -206,14 +226,23 @@ pub async fn validate_edited(
     path: String,
     text: String,
     disabled_rules: Option<Vec<Group>>,
+    lang: Option<Lang>,
 ) -> Result<EditedValidation, String> {
     let dir = schema_dir(&app)?;
     let disabled = disabled_rules.unwrap_or_default();
+    let lang = lang.unwrap_or_default();
+    // The language is set inside the blocking task: it is kept per thread.
     tauri::async_runtime::spawn_blocking(move || {
+        let _lang = i18n::scope(lang);
         validate_text(dir, Path::new(&path), &text, disabled)
     })
     .await
-    .map_err(|e| format!("Validation failed: {e}"))
+    .map_err(|e| {
+        format!(
+            "{}: {e}",
+            lang.pick("Validation failed", "Die Prüfung ist fehlgeschlagen")
+        )
+    })
 }
 
 fn validate_text(
@@ -238,17 +267,25 @@ pub async fn save_edited(
     source: String,
     text: String,
     disabled_rules: Option<Vec<Group>>,
+    lang: Option<Lang>,
 ) -> Result<ValidationResult, String> {
     let dir = schema_dir(&app)?;
     let disabled = disabled_rules.unwrap_or_default();
+    let lang = lang.unwrap_or_default();
     tauri::async_runtime::spawn_blocking(move || {
+        let _lang = i18n::scope(lang);
         let target = write_edited_copy(Path::new(&source), &text)?;
         Ok(Validator::new(dir)
             .without_rules(disabled)
             .validate_file(&target))
     })
     .await
-    .map_err(|e| format!("Saving failed: {e}"))?
+    .map_err(|e| {
+        format!(
+            "{}: {e}",
+            lang.pick("Saving failed", "Das Speichern ist fehlgeschlagen")
+        )
+    })?
 }
 
 /// Write `text` to the first free `edit_copy_path` next to `source`. Never
@@ -256,8 +293,13 @@ pub async fn save_edited(
 fn write_edited_copy(source: &Path, text: &str) -> Result<PathBuf, String> {
     use std::io::Write;
     for n in 1..=MAX_EDIT_COPIES {
-        let target = edit_copy_path(source, n)
-            .ok_or_else(|| format!("Cannot save a copy of {}", source.display()))?;
+        let target = edit_copy_path(source, n).ok_or_else(|| {
+            tr!(
+                "Cannot save a copy of {}",
+                "Von {} lässt sich keine Kopie speichern",
+                source.display()
+            )
+        })?;
         let target = check_export_path(&target.display().to_string(), &["xml"])?;
         let mut file = match std::fs::OpenOptions::new()
             .write(true)
@@ -275,8 +317,9 @@ fn write_edited_copy(source: &Path, text: &str) -> Result<PathBuf, String> {
         }
         return Ok(target);
     }
-    Err(format!(
-        "No free file name: _edit1 to _edit{MAX_EDIT_COPIES} already exist next to the original."
+    Err(tr!(
+        "No free file name: _edit1 to _edit{MAX_EDIT_COPIES} already exist next to the original.",
+        "Kein freier Dateiname: _edit1 bis _edit{MAX_EDIT_COPIES} existieren bereits neben dem Original."
     ))
 }
 
@@ -297,7 +340,12 @@ fn edit_copy_path(source: &Path, n: u32) -> Option<PathBuf> {
 /// on a local drive: nothing the webview could write and later run, no UNC or
 /// device paths, no alternate data streams. (Windows-only app.)
 fn check_export_path(path: &str, extensions: &[&str]) -> Result<PathBuf, String> {
-    let refuse = || format!("Refusing to write to {path}");
+    let refuse = || {
+        tr!(
+            "Refusing to write to {path}",
+            "Schreiben nach {path} abgelehnt"
+        )
+    };
     let p = PathBuf::from(path);
     if !on_local_drive(&p) {
         return Err(refuse());
@@ -329,13 +377,18 @@ fn check_statement_source(source: &Path) -> Result<(), String> {
     if on_local_drive(source) {
         Ok(())
     } else {
-        Err("Statements are saved next to the payment file, which must be on a local drive. Copy the file to a local folder first.".into())
+        Err(t(
+            "Statements are saved next to the payment file, which must be on a local drive. Copy the file to a local folder first.",
+            "Kontoauszüge werden neben der Zahlungsdatei gespeichert, die auf einem lokalen Laufwerk liegen muss. Die Datei zuerst in einen lokalen Ordner kopieren.",
+        )
+        .into())
     }
 }
 
 /// What *Generate statement* would write for the payment file `source`.
 #[tauri::command]
-pub fn preview_statements(source: String) -> Result<StatementPreview, String> {
+pub fn preview_statements(source: String, lang: Option<Lang>) -> Result<StatementPreview, String> {
+    let _lang = i18n::scope(lang.unwrap_or_default());
     check_statement_source(Path::new(&source))?;
     let xml = read_utf8(Path::new(&source))?;
     Ok(crate::statement_gen::preview(
@@ -347,7 +400,12 @@ pub fn preview_statements(source: String) -> Result<StatementPreview, String> {
 /// Write synthetic camt.053 statements for `source` next to it and return their
 /// paths. `opening_balance` is the first day's balance as typed (`10000.00`).
 #[tauri::command]
-pub fn generate_statements(source: String, opening_balance: String) -> Result<Vec<String>, String> {
+pub fn generate_statements(
+    source: String,
+    opening_balance: String,
+    lang: Option<Lang>,
+) -> Result<Vec<String>, String> {
+    let _lang = i18n::scope(lang.unwrap_or_default());
     write_statements(
         Path::new(&source),
         &opening_balance,
@@ -358,7 +416,13 @@ pub fn generate_statements(source: String, opening_balance: String) -> Result<Ve
 
 fn read_utf8(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    String::from_utf8(bytes).map_err(|_| "The file is not UTF-8.".to_string())
+    String::from_utf8(bytes).map_err(|_| {
+        t(
+            "The file is not UTF-8.",
+            "Die Datei ist nicht UTF-8-kodiert.",
+        )
+        .to_string()
+    })
 }
 
 fn write_statements(
@@ -382,7 +446,13 @@ fn write_statements(
         match write_new(target, &g.xml) {
             Ok(p) => written.push(p.display().to_string()),
             Err(e) if written.is_empty() => return Err(e),
-            Err(e) => return Err(format!("{e}\nAlready written: {}", written.join(", "))),
+            Err(e) => {
+                return Err(tr!(
+                    "{e}\nAlready written: {}",
+                    "{e}\nBereits geschrieben: {}",
+                    written.join(", ")
+                ))
+            }
         }
     }
     Ok(written)
@@ -391,11 +461,18 @@ fn write_statements(
 /// The preferred target of each statement (before any `_1` collision suffix):
 /// `<stem>_camt053[_<account tag>]_YYYYMMDD.xml` next to `source`.
 fn statement_targets(source: &Path, generated: &[Generated]) -> Result<Vec<PathBuf>, String> {
-    let dir = source.parent().ok_or("The source file has no folder.")?;
-    let stem = source
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .ok_or("The source file has no name.")?;
+    let dir = source.parent().ok_or_else(|| {
+        t(
+            "The source file has no folder.",
+            "Die Quelldatei hat keinen Ordner.",
+        )
+    })?;
+    let stem = source.file_stem().and_then(|s| s.to_str()).ok_or_else(|| {
+        t(
+            "The source file has no name.",
+            "Die Quelldatei hat keinen Namen.",
+        )
+    })?;
     let several = generated.iter().any(|g| g.iban != generated[0].iban);
     Ok(generated
         .iter()
@@ -436,17 +513,26 @@ fn write_new(preferred: &Path, contents: &str) -> Result<PathBuf, String> {
         {
             Ok(mut f) => {
                 f.write_all(contents.as_bytes())
-                    .map_err(|e| format!("Could not write {}: {e}", target.display()))?;
+                    .map_err(|e| could_not_write(&target, &e))?;
                 return Ok(target);
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
-            Err(e) => return Err(format!("Could not write {}: {e}", target.display())),
+            Err(e) => return Err(could_not_write(&target, &e)),
         }
     }
-    Err(format!(
+    Err(tr!(
         "No free file name next to {}.",
+        "Kein freier Dateiname neben {}.",
         preferred.display()
     ))
+}
+
+fn could_not_write(target: &Path, e: &std::io::Error) -> String {
+    tr!(
+        "Could not write {}: {e}",
+        "{} ließ sich nicht schreiben: {e}",
+        target.display()
+    )
 }
 
 /// Return the pretty-printed XML for the viewer. Falls back to raw bytes if the
@@ -1346,7 +1432,7 @@ mod tests {
         let unc = r"\\server\share\20261107_TEST_PAIN001.xml";
         let err = write_statements(Path::new(unc), "1.00", TODAY, NOW).unwrap_err();
         assert!(err.contains("local drive"), "{err}");
-        let err = preview_statements(unc.into()).unwrap_err();
+        let err = preview_statements(unc.into(), None).unwrap_err();
         assert!(err.contains("local drive"), "{err}");
     }
 

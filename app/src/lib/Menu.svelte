@@ -3,6 +3,7 @@
   import { openUrl, schemaStatus } from "./api";
   import { aboutDialogOpen, aboutTab, updateDialogOpen, type AboutTab } from "./stores";
   import { settingsDialogOpen } from "./settings";
+  import { t } from "./i18n";
 
   const REPO = "https://github.com/lkasdorf/SEPA-Validator";
 
@@ -47,8 +48,8 @@
     const text = [
       `SEPA Validator ${version}`,
       `WebView2: ${webview}`,
-      `Schemas present: ${schemas}`,
-      `User agent: ${ua}`,
+      `${$t.menu.schemasPresent}: ${schemas}`,
+      `${$t.menu.userAgent}: ${ua}`,
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
@@ -62,23 +63,23 @@
 <svelte:window on:keydown={(e) => { if (open && e.key === "Escape") close(); }} />
 
 <div class="menu">
-  <button class="btn btn--ghost" on:click={toggle} aria-haspopup="menu" aria-expanded={open} aria-label="Menu" title="Menu">☰</button>
+  <button class="btn btn--ghost" on:click={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={$t.menu.menu} title={$t.menu.menu}>☰</button>
   {#if open}
     <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
     <div class="catcher" on:click={close}></div>
     <div class="dropdown" role="menu">
-      <button role="menuitem" on:click={() => showAbout("about")}>About SEPA Validator</button>
-      <button role="menuitem" on:click={showSettings}>Settings…</button>
-      <button role="menuitem" on:click={checkUpdates}>Check for Updates…</button>
+      <button role="menuitem" on:click={() => showAbout("about")}>{$t.menu.about}</button>
+      <button role="menuitem" on:click={showSettings}>{$t.menu.settings}</button>
+      <button role="menuitem" on:click={checkUpdates}>{$t.menu.checkUpdates}</button>
       <div class="sep"></div>
-      <button role="menuitem" on:click={() => showAbout("shortcuts")}>Keyboard Shortcuts</button>
-      <button role="menuitem" on:click={() => link(`${REPO}#readme`)}>Documentation</button>
-      <button role="menuitem" on:click={() => link(`${REPO}/blob/master/CHANGELOG.md`)}>Changelog</button>
-      <button role="menuitem" on:click={() => link(`${REPO}/issues/new`)}>Report an Issue…</button>
+      <button role="menuitem" on:click={() => showAbout("shortcuts")}>{$t.menu.shortcuts}</button>
+      <button role="menuitem" on:click={() => link(`${REPO}#readme`)}>{$t.menu.documentation}</button>
+      <button role="menuitem" on:click={() => link(`${REPO}/blob/master/CHANGELOG.md`)}>{$t.menu.changelog}</button>
+      <button role="menuitem" on:click={() => link(`${REPO}/issues/new`)}>{$t.menu.reportIssue}</button>
       <div class="sep"></div>
-      <button role="menuitem" on:click={copyDiagnostics}>{copied ? "✓ Copied to clipboard" : "Copy Diagnostics"}</button>
-      <button role="menuitem" on:click={() => showAbout("licenses")}>Licenses</button>
-      <button role="menuitem" on:click={() => showAbout("privacy")}>Privacy</button>
+      <button role="menuitem" on:click={copyDiagnostics}>{copied ? $t.menu.copied : $t.menu.copyDiagnostics}</button>
+      <button role="menuitem" on:click={() => showAbout("licenses")}>{$t.menu.licenses}</button>
+      <button role="menuitem" on:click={() => showAbout("privacy")}>{$t.menu.privacy}</button>
     </div>
   {/if}
 </div>

@@ -1,4 +1,5 @@
 import { signedAmount, type RemittanceEntry } from "./types";
+import type { Messages } from "./i18n";
 
 const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
 
@@ -7,21 +8,23 @@ const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
  *  columns only for direct debits. `numbers` are the `#` values (the position
  *  in the file, which a filtered list keeps); default 1..n. Statement entries
  *  (camt) get booking date, GVC, GVC text and ISO code columns and debits a
- *  minus sign. */
+ *  minus sign. The column headers are in the interface language `m`. */
 export function transactionsCsv(
   transactions: RemittanceEntry[],
   directDebit: boolean,
+  m: Messages,
   numbers?: number[]
 ): string {
+  const w = m.common;
   const statement = transactions.some((t) => t.creditDebit != null);
   const header = [
     "#",
-    ...(statement ? ["Booking date"] : []),
-    "Name", "IBAN", "Amount", "Currency",
-    ...(statement ? ["GVC", "GVC text", "ISO code"] : []),
-    "Remittance info",
+    ...(statement ? [w.bookingDate] : []),
+    w.name, "IBAN", w.amount, w.currency,
+    ...(statement ? ["GVC", w.gvcText, w.isoCode] : []),
+    w.remittanceInfo,
   ];
-  if (directDebit) header.push("Mandate ID", "Signature date");
+  if (directDebit) header.push(w.mandateId, w.signatureDate);
   let out = "﻿" + header.join(";") + "\n";
   transactions.forEach((t, i) => {
     const cells: (string | number)[] = [

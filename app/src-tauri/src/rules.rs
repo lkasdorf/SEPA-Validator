@@ -17,6 +17,7 @@ use quick_xml::reader::Reader;
 
 use serde::{Deserialize, Serialize};
 
+use crate::i18n::{t, tr};
 use crate::model::{Message, Severity};
 use crate::plausibility::{iban_is_valid, LineCounter};
 use crate::schema::Variant;
@@ -44,10 +45,21 @@ const EEA: &[&str] = &[
     "AX", "GF", "GP", "MF", "MQ", "RE", "YT", // EU regions
 ];
 
-const CHARS_HINT: &str = "Allowed are a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /. \
-    Banks also accept Ä Ö Ü ä ö ü ß & * $ %. They may replace other characters or reject the file.";
-const ID_CHARS_HINT: &str =
-    "References and IDs allow only a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /.";
+fn chars_hint() -> &'static str {
+    t(
+        "Allowed are a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /. \
+         Banks also accept Ä Ö Ü ä ö ü ß & * $ %. They may replace other characters or reject the file.",
+        "Erlaubt sind a-z, A-Z, 0-9, Leerzeichen und ' : ? , - ( + . ) /. \
+         Banken akzeptieren auch Ä Ö Ü ä ö ü ß & * $ %. Andere Zeichen können sie ersetzen oder die Datei ablehnen.",
+    )
+}
+
+fn id_chars_hint() -> &'static str {
+    t(
+        "References and IDs allow only a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /.",
+        "Referenzen und IDs erlauben nur a-z, A-Z, 0-9, Leerzeichen und ' : ? , - ( + . ) /.",
+    )
+}
 
 /// Parties whose names DK limits to 70 characters and whose postal addresses
 /// need a town and country.
@@ -67,18 +79,31 @@ const ORGANISATION_CODES: &[&str] = &[
     "BANK", "BDID", "BOID", "CBID", "CHID", "CINC", "COID", "CUST", "DUNS", "EMPL", "GS1G", "SREN",
     "SRET", "TXID", "USID",
 ];
-const ORGANISATION_CODES_HINT: &str =
-    "Codes this app knows: BANK, BDID, BOID, CBID, CHID, CINC, COID, CUST, DUNS, EMPL, GS1G, \
-     SREN, SRET, TXID, USID. ISO adds codes over time; use Prtry for a name of your own.";
+
+fn organisation_codes_hint() -> &'static str {
+    t(
+        "Codes this app knows: BANK, BDID, BOID, CBID, CHID, CINC, COID, CUST, DUNS, EMPL, GS1G, \
+         SREN, SRET, TXID, USID. ISO adds codes over time; use Prtry for a name of your own.",
+        "Codes, die diese App kennt: BANK, BDID, BOID, CBID, CHID, CINC, COID, CUST, DUNS, EMPL, \
+         GS1G, SREN, SRET, TXID, USID. ISO ergänzt die Liste laufend; für eine eigene Bezeichnung \
+         Prtry verwenden.",
+    )
+}
 
 /// Scheme codes for a person's `Othr` identification: the ISO 20022 external
 /// code set ExternalPersonIdentification1Code, edition 2Q2026.
 const PERSON_CODES: &[&str] = &[
     "ARNU", "BANK", "CCPT", "CUST", "DRLC", "EMPL", "NIDN", "POID", "SOSE", "TELE", "TXID",
 ];
-const PERSON_CODES_HINT: &str =
-    "Codes this app knows: ARNU, BANK, CCPT, CUST, DRLC, EMPL, NIDN, POID, SOSE, TELE, TXID. \
-     ISO adds codes over time; use Prtry for a name of your own.";
+
+fn person_codes_hint() -> &'static str {
+    t(
+        "Codes this app knows: ARNU, BANK, CCPT, CUST, DRLC, EMPL, NIDN, POID, SOSE, TELE, TXID. \
+         ISO adds codes over time; use Prtry for a name of your own.",
+        "Codes, die diese App kennt: ARNU, BANK, CCPT, CUST, DRLC, EMPL, NIDN, POID, SOSE, TELE, \
+         TXID. ISO ergänzt die Liste laufend; für eine eigene Bezeichnung Prtry verwenden.",
+    )
+}
 
 /// Groups of DK rules that can be switched off in the app's settings.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
@@ -202,24 +227,37 @@ impl MessageIds {
         }
         let (text, hint) = if first.content == content {
             (
-                format!(
+                tr!(
                     "MsgId '{id}' is also used by {}, which has the same content; this file is \
                      a copy (DK rules).",
+                    "MsgId '{id}' wird auch von {} verwendet, die denselben Inhalt hat; diese \
+                     Datei ist eine Kopie (DK-Regeln).",
                     first.file
                 ),
-                "Banks use the MsgId to detect files that were submitted twice. Submit only one \
-                 of the two files.",
+                t(
+                    "Banks use the MsgId to detect files that were submitted twice. Submit only \
+                     one of the two files.",
+                    "Banken erkennen an der MsgId doppelt eingereichte Dateien. Nur eine der \
+                     beiden Dateien einreichen.",
+                ),
             )
         } else {
             (
-                format!(
+                tr!(
                     "MsgId '{id}' is also used by {}, which has other content; every file needs \
                      a MsgId of its own (DK rules).",
+                    "MsgId '{id}' wird auch von {} verwendet, die einen anderen Inhalt hat; jede \
+                     Datei braucht eine eigene MsgId (DK-Regeln).",
                     first.file
                 ),
-                "Banks use the MsgId to detect files that were submitted twice and may reject \
-                 the second one. Give this file a new MsgId, or submit only the right one if it \
-                 replaces the other.",
+                t(
+                    "Banks use the MsgId to detect files that were submitted twice and may \
+                     reject the second one. Give this file a new MsgId, or submit only the right \
+                     one if it replaces the other.",
+                    "Banken erkennen an der MsgId doppelt eingereichte Dateien und können die \
+                     zweite ablehnen. Dieser Datei eine neue MsgId geben oder nur die richtige \
+                     einreichen, falls sie die andere ersetzt.",
+                ),
             )
         };
         Some(Message {
@@ -374,7 +412,8 @@ impl Rules {
         text: impl FnOnce() -> String,
         hint: &'static str,
     ) {
-        self.repeat_as(group, (Severity::Error, "DK rules"), line, text, hint);
+        let source = t("DK rules", "DK-Regeln");
+        self.repeat_as(group, (Severity::Error, source), line, text, hint);
     }
 
     fn repeat_as(
@@ -404,12 +443,17 @@ impl Rules {
                 &mut self.out,
                 Group::Characters,
                 line,
-                format!(
+                tr!(
                     "<{}> has a namespace prefix; DK files must not use prefixes (DK rules).",
+                    "<{}> hat ein Namespace-Präfix; DK-Dateien dürfen keine Präfixe verwenden (DK-Regeln).",
                     String::from_utf8_lossy(e.name().as_ref())
                 ),
-                "Declare the namespace as xmlns=\"…\" on <Document> and write the elements \
-                 without a prefix. Banks may reject files with prefixes.",
+                t(
+                    "Declare the namespace as xmlns=\"…\" on <Document> and write the elements \
+                     without a prefix. Banks may reject files with prefixes.",
+                    "Den Namespace als xmlns=\"…\" an <Document> angeben und die Elemente ohne \
+                     Präfix schreiben. Banken können Dateien mit Präfixen ablehnen.",
+                ),
             );
         }
         let name = String::from_utf8_lossy(e.local_name().as_ref()).into_owned();
@@ -423,8 +467,16 @@ impl Rules {
                 self.repeat(
                     Group::AmountsNames,
                     line,
-                    || format!("InstdAmt is in {ccy}; SEPA direct debits are in EUR"),
-                    "Collect SEPA direct debits in EUR only.",
+                    || {
+                        tr!(
+                            "InstdAmt is in {ccy}; SEPA direct debits are in EUR",
+                            "InstdAmt ist in {ccy}; SEPA-Lastschriften lauten auf EUR"
+                        )
+                    },
+                    t(
+                        "Collect SEPA direct debits in EUR only.",
+                        "SEPA-Lastschriften nur in EUR einziehen.",
+                    ),
                 );
             }
         }
@@ -480,9 +532,18 @@ impl Rules {
                 self.repeat(
                     Group::AccountsParties,
                     line,
-                    || format!("{account} is given as Othr; SEPA accounts must be an IBAN"),
-                    "Give the account as <Id><IBAN>…</IBAN></Id>. Account numbers in Othr are \
-                     not allowed in SEPA payments.",
+                    || {
+                        tr!(
+                            "{account} is given as Othr; SEPA accounts must be an IBAN",
+                            "{account} ist als Othr angegeben; SEPA-Konten müssen eine IBAN sein"
+                        )
+                    },
+                    t(
+                        "Give the account as <Id><IBAN>…</IBAN></Id>. Account numbers in Othr \
+                         are not allowed in SEPA payments.",
+                        "Das Konto als <Id><IBAN>…</IBAN></Id> angeben. Kontonummern in Othr \
+                         sind in SEPA-Zahlungen nicht erlaubt.",
+                    ),
                 );
             }
             // DK Anlage 3: the creditor's bank in a credit transfer is a BIC only.
@@ -494,10 +555,16 @@ impl Rules {
                     Group::AccountsParties,
                     line,
                     || {
-                        "CdtrAgt is given as Othr; a SEPA credit transfer allows only the BIC there"
-                            .into()
+                        t(
+                            "CdtrAgt is given as Othr; a SEPA credit transfer allows only the BIC there",
+                            "CdtrAgt ist als Othr angegeben; eine SEPA-Überweisung erlaubt dort nur den BIC",
+                        )
+                        .into()
                     },
-                    "Give the creditor's bank as a BIC or leave CdtrAgt out; the IBAN is enough.",
+                    t(
+                        "Give the creditor's bank as a BIC or leave CdtrAgt out; the IBAN is enough.",
+                        "Die Bank des Zahlungsempfängers als BIC angeben oder CdtrAgt weglassen; die IBAN genügt.",
+                    ),
                 );
             }
             (Some(agent @ ("DbtrAgt" | "CdtrAgt" | "OrgnlDbtrAgt")), "FinInstnId") => {
@@ -526,13 +593,20 @@ impl Rules {
                         Group::AccountsParties,
                         line,
                         || {
-                            format!(
+                            tr!(
                                 "{agent}/FinInstnId contains {name}; DK allows only the BIC \
-                                 (or NOTPROVIDED in Othr) there"
+                                 (or NOTPROVIDED in Othr) there",
+                                "{agent}/FinInstnId enthält {name}; die DK erlaubt dort nur den \
+                                 BIC (oder NOTPROVIDED in Othr)"
                             )
                         },
-                        "Identify the bank by its BIC alone. Clearing codes, LEIs, names and \
-                         addresses of banks are for foreign payments, not SEPA payments.",
+                        t(
+                            "Identify the bank by its BIC alone. Clearing codes, LEIs, names and \
+                             addresses of banks are for foreign payments, not SEPA payments.",
+                            "Die Bank nur über ihren BIC angeben. Clearing-Codes, LEIs, Namen und \
+                             Adressen von Banken gehören in Auslandszahlungen, nicht in \
+                             SEPA-Zahlungen.",
+                        ),
                     );
                 }
             }
@@ -574,9 +648,18 @@ impl Rules {
                 self.repeat(
                     Group::AddressesRemittance,
                     line,
-                    || format!("Strd contains {name}; SEPA allows only CdtrRefInf there"),
-                    "Structured remittance information may only hold the creditor reference \
-                     (CdtrRefInf). Put other information in Ustrd instead.",
+                    || {
+                        tr!(
+                            "Strd contains {name}; SEPA allows only CdtrRefInf there",
+                            "Strd enthält {name}; SEPA erlaubt dort nur CdtrRefInf"
+                        )
+                    },
+                    t(
+                        "Structured remittance information may only hold the creditor reference \
+                         (CdtrRefInf). Put other information in Ustrd instead.",
+                        "Der strukturierte Verwendungszweck darf nur die Gläubigerreferenz \
+                         (CdtrRefInf) enthalten. Andere Angaben gehören in Ustrd.",
+                    ),
                 );
             }
         } else if parent == Some("RmtInf") && name == "Strd" {
@@ -639,13 +722,18 @@ impl Rules {
                             Group::AddressesRemittance,
                             s.line,
                             || {
-                                format!(
+                                tr!(
                                     "Strd is {} characters long with its tags; SEPA allows at most 140",
+                                    "Strd ist mit seinen Tags {} Zeichen lang; SEPA erlaubt höchstens 140",
                                     s.length
                                 )
                             },
-                            "Counted are the tags and content inside <Strd>, without <Strd> \
-                             and </Strd> themselves.",
+                            t(
+                                "Counted are the tags and content inside <Strd>, without <Strd> \
+                                 and </Strd> themselves.",
+                                "Gezählt werden die Tags und der Inhalt innerhalb von <Strd>, \
+                                 ohne <Strd> und </Strd> selbst.",
+                            ),
                         );
                     }
                 }
@@ -667,12 +755,17 @@ impl Rules {
                         Group::AccountsParties,
                         bank.line,
                         || {
-                            format!(
+                            tr!(
                                 "{agent}/FinInstnId has both a BIC and Othr; DK allows one or \
-                                 the other"
+                                 the other",
+                                "{agent}/FinInstnId hat sowohl einen BIC als auch Othr; die DK \
+                                 erlaubt nur eines von beiden"
                             )
                         },
-                        "Give the bank's BIC, or NOTPROVIDED in Othr/Id if you have no BIC.",
+                        t(
+                            "Give the bank's BIC, or NOTPROVIDED in Othr/Id if you have no BIC.",
+                            "Den BIC der Bank angeben oder NOTPROVIDED in Othr/Id, wenn kein BIC vorliegt.",
+                        ),
                     );
                 }
             }
@@ -691,8 +784,16 @@ impl Rules {
             self.repeat(
                 Group::AccountsParties,
                 p.line,
-                || format!("{owner}/Id/{id} has {others} Othr; DK allows at most 1"),
-                "Keep one Othr identification per party.",
+                || {
+                    tr!(
+                        "{owner}/Id/{id} has {others} Othr; DK allows at most 1",
+                        "{owner}/Id/{id} hat {others} Othr; die DK erlaubt höchstens 1"
+                    )
+                },
+                t(
+                    "Keep one Othr identification per party.",
+                    "Je Beteiligtem nur eine Othr-Identifikation angeben.",
+                ),
             );
         }
         let may_combine = !p.private && matches!(owner.as_str(), "Dbtr" | "UltmtDbtr");
@@ -703,18 +804,31 @@ impl Rules {
         if p.others > 0 {
             found.push("Othr".into());
         }
-        let found = found.join(" and ");
+        let found = found.join(t(" and ", " und "));
         let hint = if p.private {
-            "Identify a person either by date and place of birth (DtAndPlcOfBirth) or by \
-             one Othr identification, not both."
+            t(
+                "Identify a person either by date and place of birth (DtAndPlcOfBirth) or by \
+                 one Othr identification, not both.",
+                "Eine Person entweder über Geburtsdatum und Geburtsort (DtAndPlcOfBirth) oder \
+                 über eine Othr-Identifikation angeben, nicht beides.",
+            )
         } else {
-            "Identify an organisation by its BIC, its LEI or one Othr identification. Only \
-             the debtor and ultimate debtor may combine them."
+            t(
+                "Identify an organisation by its BIC, its LEI or one Othr identification. Only \
+                 the debtor and ultimate debtor may combine them.",
+                "Eine Organisation über ihren BIC, ihre LEI oder eine Othr-Identifikation \
+                 angeben. Nur Zahler und abweichender Zahler dürfen sie kombinieren.",
+            )
         };
         self.repeat(
             Group::AccountsParties,
             p.line,
-            || format!("{owner}/Id/{id} has {found}; DK allows only one of them"),
+            || {
+                tr!(
+                    "{owner}/Id/{id} has {found}; DK allows only one of them",
+                    "{owner}/Id/{id} hat {found}; die DK erlaubt nur eines davon"
+                )
+            },
             hint,
         );
     }
@@ -725,25 +839,53 @@ impl Rules {
             self.repeat(
                 Group::AddressesRemittance,
                 line,
-                || "RmtInf has more than one Ustrd".into(),
-                "SEPA allows one Ustrd of up to 140 characters per transaction.",
+                || {
+                    t(
+                        "RmtInf has more than one Ustrd",
+                        "RmtInf hat mehr als ein Ustrd",
+                    )
+                    .into()
+                },
+                t(
+                    "SEPA allows one Ustrd of up to 140 characters per transaction.",
+                    "SEPA erlaubt je Transaktion ein Ustrd mit bis zu 140 Zeichen.",
+                ),
             );
         }
         if let Some(&line) = r.structured.get(1) {
             self.repeat(
                 Group::AddressesRemittance,
                 line,
-                || "RmtInf has more than one Strd".into(),
-                "SEPA allows one structured creditor reference per transaction.",
+                || {
+                    t(
+                        "RmtInf has more than one Strd",
+                        "RmtInf hat mehr als ein Strd",
+                    )
+                    .into()
+                },
+                t(
+                    "SEPA allows one structured creditor reference per transaction.",
+                    "SEPA erlaubt je Transaktion eine strukturierte Gläubigerreferenz.",
+                ),
             );
         }
         if let (Some(_), Some(&line)) = (r.unstructured.first(), r.structured.first()) {
             self.repeat(
                 Group::AddressesRemittance,
                 line,
-                || "RmtInf has both Ustrd and Strd; SEPA allows one or the other".into(),
-                "Give either the remittance text (Ustrd) or a structured creditor reference \
-                 (Strd), not both.",
+                || {
+                    t(
+                        "RmtInf has both Ustrd and Strd; SEPA allows one or the other",
+                        "RmtInf hat sowohl Ustrd als auch Strd; SEPA erlaubt nur eines von beiden",
+                    )
+                    .into()
+                },
+                t(
+                    "Give either the remittance text (Ustrd) or a structured creditor reference \
+                     (Strd), not both.",
+                    "Entweder den Verwendungszweck als Text (Ustrd) oder eine strukturierte \
+                     Gläubigerreferenz (Strd) angeben, nicht beides.",
+                ),
             );
         }
     }
@@ -755,17 +897,27 @@ impl Rules {
             (true, true) => None,
             (false, true) => Some("TwnNm"),
             (true, false) => Some("Ctry"),
-            (false, false) => Some("TwnNm and Ctry"),
+            (false, false) => Some(t("TwnNm and Ctry", "TwnNm und Ctry")),
         };
         if let Some(missing) = missing {
             let owner = &a.owner;
             self.repeat(
                 Group::AddressesRemittance,
                 a.line,
-                || format!("{owner}/PstlAdr has no {missing}"),
-                "From pain.001.001.09 and pain.008.001.08 on (GBIC_5, since 5 Oct 2025) a postal \
-                 address needs at least the town (TwnNm) and country (Ctry). Up to 2 AdrLine may \
-                 add the rest, e.g. street and number.",
+                || {
+                    tr!(
+                        "{owner}/PstlAdr has no {missing}",
+                        "{owner}/PstlAdr hat kein {missing}"
+                    )
+                },
+                t(
+                    "From pain.001.001.09 and pain.008.001.08 on (GBIC_5, since 5 Oct 2025) a \
+                     postal address needs at least the town (TwnNm) and country (Ctry). Up to 2 \
+                     AdrLine may add the rest, e.g. street and number.",
+                    "Ab pain.001.001.09 und pain.008.001.08 (GBIC_5, seit 05.10.2025) braucht \
+                     eine Postadresse mindestens den Ort (TwnNm) und das Land (Ctry). Bis zu 2 \
+                     AdrLine dürfen den Rest ergänzen, z. B. Straße und Hausnummer.",
+                ),
             );
         }
         if a.lines > 2 {
@@ -773,9 +925,18 @@ impl Rules {
             self.repeat(
                 Group::AddressesRemittance,
                 a.line,
-                || format!("{owner}/PstlAdr has {lines} AdrLine; DK allows at most 2"),
-                "Put street, building number and postcode in their own elements \
-                 (StrtNm, BldgNb, PstCd) and keep at most 2 AdrLine.",
+                || {
+                    tr!(
+                        "{owner}/PstlAdr has {lines} AdrLine; DK allows at most 2",
+                        "{owner}/PstlAdr hat {lines} AdrLine; die DK erlaubt höchstens 2"
+                    )
+                },
+                t(
+                    "Put street, building number and postcode in their own elements \
+                     (StrtNm, BldgNb, PstCd) and keep at most 2 AdrLine.",
+                    "Straße, Hausnummer und Postleitzahl in eigene Elemente schreiben \
+                     (StrtNm, BldgNb, PstCd) und höchstens 2 AdrLine behalten.",
+                ),
             );
         }
     }
@@ -815,10 +976,14 @@ impl Rules {
                 &mut self.out,
                 Group::PaymentType,
                 line,
-                format!(
-                    "SvcLvl '{trimmed}' is not allowed; a SEPA direct debit has SEPA (DK rules)."
+                tr!(
+                    "SvcLvl '{trimmed}' is not allowed; a SEPA direct debit has SEPA (DK rules).",
+                    "SvcLvl '{trimmed}' ist nicht erlaubt; eine SEPA-Lastschrift hat SEPA (DK-Regeln)."
                 ),
-                "Set PmtTpInf/SvcLvl/Cd to SEPA.",
+                t(
+                    "Set PmtTpInf/SvcLvl/Cd to SEPA.",
+                    "PmtTpInf/SvcLvl/Cd auf SEPA setzen.",
+                ),
             );
         }
         if ends_with(stack, &["MndtRltdInf", "AmdmntInd"]) && matches!(trimmed, "true" | "1") {
@@ -849,9 +1014,18 @@ impl Rules {
                     self.repeat(
                         Group::AmountsNames,
                         line,
-                        || format!("{party}/Nm has {length} characters; DK allows at most 70"),
-                        "Shorten the name to 70 characters. The ISO schema allows 140, but the \
-                         DK schemas and banks don't.",
+                        || {
+                            tr!(
+                                "{party}/Nm has {length} characters; DK allows at most 70",
+                                "{party}/Nm hat {length} Zeichen; die DK erlaubt höchstens 70"
+                            )
+                        },
+                        t(
+                            "Shorten the name to 70 characters. The ISO schema allows 140, but \
+                             the DK schemas and banks don't.",
+                            "Den Namen auf 70 Zeichen kürzen. Das ISO-Schema erlaubt 140, die \
+                             DK-Schemas und die Banken nicht.",
+                        ),
                     );
                 }
             }
@@ -859,14 +1033,30 @@ impl Rules {
                 Some(Amount::Decimals) => self.repeat(
                     Group::AmountsNames,
                     line,
-                    || format!("InstdAmt {value} has more than 2 decimal places"),
-                    "SEPA amounts have at most 2 decimal places, e.g. 10.50.",
+                    || {
+                        tr!(
+                            "InstdAmt {value} has more than 2 decimal places",
+                            "InstdAmt {value} hat mehr als 2 Nachkommastellen"
+                        )
+                    },
+                    t(
+                        "SEPA amounts have at most 2 decimal places, e.g. 10.50.",
+                        "SEPA-Beträge haben höchstens 2 Nachkommastellen, z. B. 10.50.",
+                    ),
                 ),
                 Some(Amount::Range) => self.repeat(
                     Group::AmountsNames,
                     line,
-                    || format!("InstdAmt {value} is outside 0.01 to 999999999.99"),
-                    "A SEPA amount is at least 0.01 and at most 999,999,999.99 EUR.",
+                    || {
+                        tr!(
+                            "InstdAmt {value} is outside 0.01 to 999999999.99",
+                            "InstdAmt {value} liegt außerhalb von 0.01 bis 999999999.99"
+                        )
+                    },
+                    t(
+                        "A SEPA amount is at least 0.01 and at most 999,999,999.99 EUR.",
+                        "Ein SEPA-Betrag ist mindestens 0,01 EUR und höchstens 999.999.999,99 EUR.",
+                    ),
                 ),
                 None => {}
             },
@@ -878,11 +1068,15 @@ impl Rules {
                     Group::AddressesRemittance,
                     line,
                     || {
-                        format!(
-                            "CdtrRefInf type {element} '{value}' is not allowed; only Cd SCOR is"
+                        tr!(
+                            "CdtrRefInf type {element} '{value}' is not allowed; only Cd SCOR is",
+                            "CdtrRefInf-Typ {element} '{value}' ist nicht erlaubt; nur Cd SCOR"
                         )
                     },
-                    "A structured creditor reference has the type Cd SCOR.",
+                    t(
+                        "A structured creditor reference has the type Cd SCOR.",
+                        "Eine strukturierte Gläubigerreferenz hat den Typ Cd SCOR.",
+                    ),
                 );
             }
             (Some("CdtrRefInf"), "Ref")
@@ -893,9 +1087,19 @@ impl Rules {
                     Group::AddressesRemittance,
                     (Severity::Warning, "ISO 11649"),
                     line,
-                    || format!("Creditor reference '{value}' has wrong RF check digits or format"),
-                    "An RF creditor reference is RF, 2 check digits (MOD 97-10) and up to 21 \
-                     letters or digits. With wrong check digits the payee may not match the payment.",
+                    || {
+                        tr!(
+                            "Creditor reference '{value}' has wrong RF check digits or format",
+                            "Gläubigerreferenz '{value}' hat falsche RF-Prüfziffern oder ein falsches Format"
+                        )
+                    },
+                    t(
+                        "An RF creditor reference is RF, 2 check digits (MOD 97-10) and up to 21 \
+                         letters or digits. With wrong check digits the payee may not match the payment.",
+                        "Eine RF-Gläubigerreferenz besteht aus RF, 2 Prüfziffern (MOD 97-10) und \
+                         bis zu 21 Buchstaben oder Ziffern. Mit falschen Prüfziffern kann der \
+                         Zahlungsempfänger die Zahlung womöglich nicht zuordnen.",
+                    ),
                 );
             }
             (Some("GrpHdr" | "PmtInf"), "CtrlSum")
@@ -904,8 +1108,16 @@ impl Rules {
                 self.repeat(
                     Group::AmountsNames,
                     line,
-                    || format!("CtrlSum {value} has more than 2 decimal places"),
-                    "SEPA control sums have at most 2 decimal places, like the amounts.",
+                    || {
+                        tr!(
+                            "CtrlSum {value} has more than 2 decimal places",
+                            "CtrlSum {value} hat mehr als 2 Nachkommastellen"
+                        )
+                    },
+                    t(
+                        "SEPA control sums have at most 2 decimal places, like the amounts.",
+                        "SEPA-Kontrollsummen haben wie die Beträge höchstens 2 Nachkommastellen.",
+                    ),
                 );
             }
             // DK Anlage 3: "Falls das BICFI-Feld nicht genutzt wird, ist hier die
@@ -917,13 +1129,19 @@ impl Rules {
                     Group::AccountsParties,
                     line,
                     || {
-                        format!(
+                        tr!(
                             "{agent} is identified by Othr/Id '{value}'; without a BIC only \
-                             NOTPROVIDED is allowed"
+                             NOTPROVIDED is allowed",
+                            "{agent} ist über Othr/Id '{value}' angegeben; ohne BIC ist nur \
+                             NOTPROVIDED erlaubt"
                         )
                     },
-                    "Give the bank's BIC, or write NOTPROVIDED in FinInstnId/Othr/Id. Bank codes \
-                     and other IDs are not allowed there.",
+                    t(
+                        "Give the bank's BIC, or write NOTPROVIDED in FinInstnId/Othr/Id. Bank \
+                         codes and other IDs are not allowed there.",
+                        "Den BIC der Bank angeben oder NOTPROVIDED in FinInstnId/Othr/Id \
+                         schreiben. Bankleitzahlen und andere IDs sind dort nicht erlaubt.",
+                    ),
                 );
             }
             (Some("SchmeNm"), "Cd")
@@ -942,8 +1160,16 @@ impl Rules {
                 self.repeat(
                     Group::Creditor,
                     line,
-                    || format!("Creditor identifier scheme '{value}' must be SEPA"),
-                    "Set SchmeNm/Prtry of the creditor identifier to SEPA.",
+                    || {
+                        tr!(
+                            "Creditor identifier scheme '{value}' must be SEPA",
+                            "Schema der Gläubiger-ID '{value}' muss SEPA sein"
+                        )
+                    },
+                    t(
+                        "Set SchmeNm/Prtry of the creditor identifier to SEPA.",
+                        "SchmeNm/Prtry der Gläubiger-ID auf SEPA setzen.",
+                    ),
                 );
             }
             (_, "ChrgBr") if self.kind == Kind::DirectDebit && value != "SLEV" => {
@@ -951,11 +1177,15 @@ impl Rules {
                     Group::PaymentType,
                     line,
                     || {
-                        format!(
-                            "ChrgBr '{value}' is not allowed in a SEPA direct debit; only SLEV is"
+                        tr!(
+                            "ChrgBr '{value}' is not allowed in a SEPA direct debit; only SLEV is",
+                            "ChrgBr '{value}' ist in einer SEPA-Lastschrift nicht erlaubt; nur SLEV"
                         )
                     },
-                    "Use SLEV or leave ChrgBr out.",
+                    t(
+                        "Use SLEV or leave ChrgBr out.",
+                        "SLEV verwenden oder ChrgBr weglassen.",
+                    ),
                 );
             }
             _ => {}
@@ -973,15 +1203,24 @@ impl Rules {
     /// zulässig." A warning, because ISO adds codes to the list over time.
     fn scheme_code(&mut self, value: &str, person: bool, line: u32) {
         let (party, hint) = if person {
-            ("a person", PERSON_CODES_HINT)
+            (t("a person", "einer Person"), person_codes_hint())
         } else {
-            ("an organisation", ORGANISATION_CODES_HINT)
+            (
+                t("an organisation", "einer Organisation"),
+                organisation_codes_hint(),
+            )
         };
+        let source = t("ISO external code list", "externe ISO-Codeliste");
         self.repeat_as(
             Group::AccountsParties,
-            (Severity::Warning, "ISO external code list"),
+            (Severity::Warning, source),
             line,
-            || format!("SchmeNm/Cd '{value}' is not a known ISO code for identifying {party}"),
+            || {
+                tr!(
+                    "SchmeNm/Cd '{value}' is not a known ISO code for identifying {party}",
+                    "SchmeNm/Cd '{value}' ist kein bekannter ISO-Code zur Identifikation {party}"
+                )
+            },
             hint,
         );
     }
@@ -1008,13 +1247,19 @@ impl Rules {
         let list = list.join(", ");
         let (text, hint) = if is_id {
             (
-                format!("{element} contains characters not allowed in IDs: {list} (DK rules)."),
-                ID_CHARS_HINT,
+                tr!(
+                    "{element} contains characters not allowed in IDs: {list} (DK rules).",
+                    "{element} enthält Zeichen, die in IDs nicht erlaubt sind: {list} (DK-Regeln)."
+                ),
+                id_chars_hint(),
             )
         } else {
             (
-                format!("{element} contains characters outside the DK character set: {list} (DK rules)."),
-                CHARS_HINT,
+                tr!(
+                    "{element} contains characters outside the DK character set: {list} (DK rules).",
+                    "{element} enthält Zeichen außerhalb des DK-Zeichensatzes: {list} (DK-Regeln)."
+                ),
+                chars_hint(),
             )
         };
         error(&mut self.out, Group::Characters, line, text, hint);
@@ -1027,8 +1272,14 @@ impl Rules {
                 &mut self.out,
                 Group::References,
                 line,
-                format!("{element} '{value}' must not start or end with '/' or contain '//' (DK rules)."),
-                "This EPC rule (EPC230-15) applies to all references and IDs. Banks may reject the file.",
+                tr!(
+                    "{element} '{value}' must not start or end with '/' or contain '//' (DK rules).",
+                    "{element} '{value}' darf nicht mit '/' beginnen oder enden und kein '//' enthalten (DK-Regeln)."
+                ),
+                t(
+                    "This EPC rule (EPC230-15) applies to all references and IDs. Banks may reject the file.",
+                    "Diese EPC-Regel (EPC230-15) gilt für alle Referenzen und IDs. Banken können die Datei ablehnen.",
+                ),
             );
         }
     }
@@ -1042,11 +1293,16 @@ impl Rules {
                     &mut self.out,
                     Group::PaymentType,
                     line,
-                    format!(
+                    tr!(
                         "LclInstrm {element} '{value}' is not allowed in a SEPA credit transfer; \
-                         only Cd INST (instant payment) is (DK rules)."
+                         only Cd INST (instant payment) is (DK rules).",
+                        "LclInstrm {element} '{value}' ist in einer SEPA-Überweisung nicht \
+                         erlaubt; nur Cd INST (Echtzeitüberweisung) (DK-Regeln)."
                     ),
-                    "Leave out LclInstrm for a normal SEPA credit transfer.",
+                    t(
+                        "Leave out LclInstrm for a normal SEPA credit transfer.",
+                        "LclInstrm bei einer normalen SEPA-Überweisung weglassen.",
+                    ),
                 );
             }
             return;
@@ -1056,17 +1312,25 @@ impl Rules {
                 &mut self.out,
                 Group::PaymentType,
                 line,
-                format!("LclInstrm {element} '{value}' is not allowed; a SEPA direct debit is Cd CORE or B2B (DK rules)."),
-                "Use CORE for SEPA core direct debits and B2B for business-to-business ones.",
+                tr!(
+                    "LclInstrm {element} '{value}' is not allowed; a SEPA direct debit is Cd CORE or B2B (DK rules).",
+                    "LclInstrm {element} '{value}' ist nicht erlaubt; eine SEPA-Lastschrift hat Cd CORE oder B2B (DK-Regeln)."
+                ),
+                t(
+                    "Use CORE for SEPA core direct debits and B2B for business-to-business ones.",
+                    "CORE für SEPA-Basislastschriften und B2B für SEPA-Firmenlastschriften verwenden.",
+                ),
             );
             return;
         }
         match &self.first_type {
             None => self.first_type = Some((value.to_string(), line)),
             Some((first, first_line)) if first != value && !self.mixing_reported => {
-                let text = format!(
+                let text = tr!(
                     "LclInstrm {value} is mixed with {first} (line {first_line}); \
-                     one pain.008 must not mix CORE and B2B direct debits (DK rules)."
+                     one pain.008 must not mix CORE and B2B direct debits (DK rules).",
+                    "LclInstrm {value} ist mit {first} gemischt (Zeile {first_line}); \
+                     eine pain.008 darf CORE- und B2B-Lastschriften nicht mischen (DK-Regeln)."
                 );
                 self.mixing_reported = true;
                 error(
@@ -1074,7 +1338,10 @@ impl Rules {
                     Group::PaymentType,
                     line,
                     text,
-                    "Put CORE and B2B direct debits in separate files.",
+                    t(
+                        "Put CORE and B2B direct debits in separate files.",
+                        "CORE- und B2B-Lastschriften in getrennte Dateien schreiben.",
+                    ),
                 );
             }
             Some(_) => {}
@@ -1090,10 +1357,19 @@ impl Rules {
             &mut self.out,
             Group::Creditor,
             line,
-            format!("Creditor identifier '{ci}' has a wrong format or check digits (DK rules)."),
-            "A CI is the country code, 2 check digits (MOD 97-10 over the national part and the \
-             country code), a 3-character business code of letters or digits (usually ZZZ) and \
-             the national ID, e.g. DE98ZZZ09999999999.",
+            tr!(
+                "Creditor identifier '{ci}' has a wrong format or check digits (DK rules).",
+                "Gläubiger-ID '{ci}' hat ein falsches Format oder falsche Prüfziffern (DK-Regeln)."
+            ),
+            t(
+                "A CI is the country code, 2 check digits (MOD 97-10 over the national part and \
+                 the country code), a 3-character business code of letters or digits (usually \
+                 ZZZ) and the national ID, e.g. DE98ZZZ09999999999.",
+                "Eine Gläubiger-ID besteht aus dem Ländercode, 2 Prüfziffern (MOD 97-10 über den \
+                 nationalen Teil und den Ländercode), einer 3-stelligen Geschäftsbereichskennung \
+                 aus Buchstaben oder Ziffern (meist ZZZ) und der nationalen ID, z. B. \
+                 DE98ZZZ09999999999.",
+            ),
         );
     }
 
@@ -1141,9 +1417,16 @@ impl Rules {
             &mut self.out,
             Group::AddressesRemittance,
             tx.debtor.unwrap_or(tx.line),
-            format!("Dbtr has no PstlAdr, but the debtor's bank is outside the EU/EEA ({country}) (DK rules)."),
-            "Direct debits from accounts at banks outside the EU/EEA (e.g. CH, GB) need the \
-             debtor's postal address in Dbtr/PstlAdr.",
+            tr!(
+                "Dbtr has no PstlAdr, but the debtor's bank is outside the EU/EEA ({country}) (DK rules).",
+                "Dbtr hat keine PstlAdr, die Bank des Zahlers liegt aber außerhalb von EU/EWR ({country}) (DK-Regeln)."
+            ),
+            t(
+                "Direct debits from accounts at banks outside the EU/EEA (e.g. CH, GB) need the \
+                 debtor's postal address in Dbtr/PstlAdr.",
+                "Lastschriften von Konten bei Banken außerhalb von EU/EWR (z. B. CH, GB) brauchen \
+                 die Postadresse des Zahlers in Dbtr/PstlAdr.",
+            ),
         );
     }
 }
@@ -1243,7 +1526,7 @@ impl Tally {
                 out,
                 Group::PaymentType,
                 line,
-                format!("{text} (DK rules)."),
+                tr!("{text} (DK rules).", "{text} (DK-Regeln)."),
                 hint,
             );
         }
@@ -1272,38 +1555,71 @@ impl Block {
     /// holds for the ultimate debtor (pain.001) or creditor (pain.008) and
     /// for ChrgBr.
     fn finish(self, out: &mut Findings, ultimate: &str) {
+        let both = |element: &str| {
+            tr!(
+                "{element} is given both in PmtInf and in the transaction",
+                "{element} steht sowohl in PmtInf als auch in der Transaktion"
+            )
+        };
         self.both_ultimates.report(
             out,
-            &format!("{ultimate} is given both in PmtInf and in the transaction"),
-            "Give it once in PmtInf for all transactions or in each transaction, not on both levels.",
+            &both(ultimate),
+            t(
+                "Give it once in PmtInf for all transactions or in each transaction, not on both levels.",
+                "Einmal in PmtInf für alle Transaktionen oder in jeder Transaktion angeben, nicht auf beiden Ebenen.",
+            ),
         );
         self.both_charges.report(
             out,
-            "ChrgBr is given both in PmtInf and in the transaction",
-            "Give ChrgBr (SLEV) once in PmtInf (recommended) or in each transaction, not on both levels.",
+            &both("ChrgBr"),
+            t(
+                "Give ChrgBr (SLEV) once in PmtInf (recommended) or in each transaction, not on both levels.",
+                "ChrgBr (SLEV) einmal in PmtInf (empfohlen) oder in jeder Transaktion angeben, nicht auf beiden Ebenen.",
+            ),
         );
         self.both_types.report(
             out,
-            "PmtTpInf is given both in PmtInf and in the transaction",
-            "Give PmtTpInf once in PmtInf (recommended) or in each transaction, not on both levels.",
+            &both("PmtTpInf"),
+            t(
+                "Give PmtTpInf once in PmtInf (recommended) or in each transaction, not on both levels.",
+                "PmtTpInf einmal in PmtInf (empfohlen) oder in jeder Transaktion angeben, nicht auf beiden Ebenen.",
+            ),
         );
         self.no_type.report(
             out,
-            "PmtTpInf is missing: give it in PmtInf or in the transaction",
-            "A direct debit needs PmtTpInf (service level, CORE/B2B, sequence type) in PmtInf \
-             or in each transaction.",
+            t(
+                "PmtTpInf is missing: give it in PmtInf or in the transaction",
+                "PmtTpInf fehlt: in PmtInf oder in der Transaktion angeben",
+            ),
+            t(
+                "A direct debit needs PmtTpInf (service level, CORE/B2B, sequence type) in \
+                 PmtInf or in each transaction.",
+                "Eine Lastschrift braucht PmtTpInf (Service Level, CORE/B2B, Sequenztyp) in \
+                 PmtInf oder in jeder Transaktion.",
+            ),
         );
         self.both_schemes.report(
             out,
-            "CdtrSchmeId is given both in PmtInf and in the transaction",
-            "Give the creditor identifier once in PmtInf or in each transaction's DrctDbtTx, \
-             not on both levels.",
+            &both("CdtrSchmeId"),
+            t(
+                "Give the creditor identifier once in PmtInf or in each transaction's DrctDbtTx, \
+                 not on both levels.",
+                "Die Gläubiger-ID einmal in PmtInf oder im DrctDbtTx jeder Transaktion angeben, \
+                 nicht auf beiden Ebenen.",
+            ),
         );
         self.no_scheme.report(
             out,
-            "CdtrSchmeId is missing: give it in PmtInf or in the transaction's DrctDbtTx",
-            "Every direct debit needs the creditor identifier (CI), in PmtInf or in each \
-             transaction's DrctDbtTx.",
+            t(
+                "CdtrSchmeId is missing: give it in PmtInf or in the transaction's DrctDbtTx",
+                "CdtrSchmeId fehlt: in PmtInf oder im DrctDbtTx der Transaktion angeben",
+            ),
+            t(
+                "Every direct debit needs the creditor identifier (CI), in PmtInf or in each \
+                 transaction's DrctDbtTx.",
+                "Jede Lastschrift braucht die Gläubiger-ID (CI), in PmtInf oder im DrctDbtTx \
+                 jeder Transaktion.",
+            ),
         );
     }
 }
@@ -1382,9 +1698,18 @@ impl Mandate {
                 out,
                 Group::Creditor,
                 line,
-                "AmdmntInd is true, but AmdmntInfDtls is missing (DK rules).".into(),
-                "Say in AmdmntInfDtls what changed (e.g. OrgnlMndtId, or SMNDA in OrgnlDbtrAcct \
-                 for a new debtor account), or set AmdmntInd to false.",
+                t(
+                    "AmdmntInd is true, but AmdmntInfDtls is missing (DK rules).",
+                    "AmdmntInd ist true, aber AmdmntInfDtls fehlt (DK-Regeln).",
+                )
+                .into(),
+                t(
+                    "Say in AmdmntInfDtls what changed (e.g. OrgnlMndtId, or SMNDA in \
+                     OrgnlDbtrAcct for a new debtor account), or set AmdmntInd to false.",
+                    "In AmdmntInfDtls angeben, was sich geändert hat (z. B. OrgnlMndtId oder \
+                     SMNDA in OrgnlDbtrAcct bei neuem Konto des Zahlers), oder AmdmntInd auf \
+                     false setzen.",
+                ),
             );
         }
     }
@@ -1424,17 +1749,29 @@ impl Amendment {
             return;
         };
         let text = if self.smnda {
-            "AmdmntInfDtls: OrgnlDbtrAgt must not be filled when OrgnlDbtrAcct is SMNDA (DK rules)."
+            t(
+                "AmdmntInfDtls: OrgnlDbtrAgt must not be filled when OrgnlDbtrAcct is SMNDA (DK rules).",
+                "AmdmntInfDtls: OrgnlDbtrAgt darf nicht gefüllt sein, wenn OrgnlDbtrAcct SMNDA ist (DK-Regeln).",
+            )
         } else {
-            "AmdmntInfDtls: OrgnlDbtrAcct and OrgnlDbtrAgt must not both be filled (DK rules)."
+            t(
+                "AmdmntInfDtls: OrgnlDbtrAcct and OrgnlDbtrAgt must not both be filled (DK rules).",
+                "AmdmntInfDtls: OrgnlDbtrAcct und OrgnlDbtrAgt dürfen nicht beide gefüllt sein (DK-Regeln).",
+            )
         };
         error(
             out,
             Group::Creditor,
             line,
             text.into(),
-            "For a new debtor account, put only SMNDA in OrgnlDbtrAcct and leave out OrgnlDbtrAgt. \
-             The schema accepts both, but banks following the DK rules reject the file.",
+            t(
+                "For a new debtor account, put only SMNDA in OrgnlDbtrAcct and leave out \
+                 OrgnlDbtrAgt. The schema accepts both, but banks following the DK rules reject \
+                 the file.",
+                "Bei neuem Konto des Zahlers nur SMNDA in OrgnlDbtrAcct schreiben und \
+                 OrgnlDbtrAgt weglassen. Das Schema akzeptiert beides, Banken nach den DK-Regeln \
+                 lehnen die Datei aber ab.",
+            ),
         );
     }
 }
@@ -2268,8 +2605,8 @@ mod tests {
         assert_eq!(ORGANISATION_CODES.len(), 15);
         assert_eq!(PERSON_CODES.len(), 11);
         for (kind, codes, hint) in [
-            ("OrgId", ORGANISATION_CODES, ORGANISATION_CODES_HINT),
-            ("PrvtId", PERSON_CODES, PERSON_CODES_HINT),
+            ("OrgId", ORGANISATION_CODES, organisation_codes_hint()),
+            ("PrvtId", PERSON_CODES, person_codes_hint()),
         ] {
             for code in codes {
                 assert_eq!(check(&with_code(kind, code)), vec![], "{kind} {code}");
@@ -2461,5 +2798,32 @@ mod tests {
         let out = errors(&xml);
         assert_eq!(out.len(), 1, "{out:?}");
         assert_eq!(out[0].line, Some(1));
+    }
+
+    #[test]
+    fn findings_are_written_in_the_chosen_language() {
+        let _german = crate::i18n::scope(crate::i18n::Lang::De);
+        let xml = DD.replace("E2E-1", "/E2E");
+        let out = check(&xml);
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(
+            out[0].text,
+            "EndToEndId '/E2E' darf nicht mit '/' beginnen oder enden und kein '//' enthalten (DK-Regeln)."
+        );
+        assert_eq!(
+            out[0].hint.as_deref(),
+            Some("Diese EPC-Regel (EPC230-15) gilt für alle Referenzen und IDs. Banken können die Datei ablehnen.")
+        );
+        // Findings that go through `repeat` name their source in German too.
+        let xml = DD.replace(
+            "<Nm>Müller &amp; Söhne *$%</Nm>",
+            &format!("<Nm>{}</Nm>", "x".repeat(71)),
+        );
+        let out = check(&xml);
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(
+            out[0].text,
+            "Dbtr/Nm hat 71 Zeichen; die DK erlaubt höchstens 70 (DK-Regeln)."
+        );
     }
 }

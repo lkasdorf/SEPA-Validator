@@ -5,6 +5,7 @@
   import { updateDialogOpen } from "./stores";
   import { isPortable, openUrl } from "./api";
   import { portableDownloadUrl } from "./update";
+  import { t } from "./i18n";
 
   type Status = "checking" | "available" | "none" | "downloading" | "error";
   let status: Status = "checking";
@@ -77,47 +78,47 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div class="overlay" on:click|self={() => { if (status !== "downloading") close(); }}>
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="Software update">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={$t.update.title}>
     <header>
-      <strong>Software update</strong>
+      <strong>{$t.update.title}</strong>
       {#if status !== "downloading"}
-        <button class="x" on:click={close} aria-label="Close">✕</button>
+        <button class="x" on:click={close} aria-label={$t.common.close}>✕</button>
       {/if}
     </header>
 
     <div class="content">
       {#if status === "checking"}
-        <p>Checking for updates…</p>
+        <p>{$t.update.checking}</p>
       {:else if status === "none"}
-        <p>No update is available right now.</p>
+        <p>{$t.update.none}</p>
       {:else if status === "available"}
-        <p>Version <span class="mono">{version}</span> is available.</p>
+        <p>{$t.update.availableBefore}<span class="mono">{version}</span>{$t.update.availableAfter}</p>
         {#if portable}
-          <p class="muted">You are using the portable version. Download the new file and replace this one; your imported schemas are kept.</p>
+          <p class="muted">{$t.update.portable}</p>
         {/if}
         {#if notes}<pre class="notes">{notes}</pre>{/if}
       {:else if status === "downloading"}
-        <p>Downloading and installing…</p>
+        <p>{$t.update.downloading}</p>
         <div class="bar"><div class="fill" style="width:{pct}%"></div></div>
-        <p class="muted">{pct}%{total ? "" : " — the app will restart when finished"}</p>
+        <p class="muted">{pct}%{total ? "" : $t.update.restartNote}</p>
       {:else}
-        <p>Couldn't check for updates.</p>
+        <p>{$t.update.failed}</p>
         <p class="muted err">{error}</p>
       {/if}
     </div>
 
     <footer>
       {#if status === "available" && portable}
-        <button class="btn btn--primary" on:click={downloadPortable}>Download portable {version}</button>
-        <button class="btn btn--ghost close" on:click={close}>Later</button>
+        <button class="btn btn--primary" on:click={downloadPortable}>{$t.update.downloadPortable(version)}</button>
+        <button class="btn btn--ghost close" on:click={close}>{$t.common.later}</button>
       {:else if status === "available"}
-        <button class="btn btn--primary" on:click={install}>Install &amp; Restart</button>
-        <button class="btn btn--ghost close" on:click={close}>Later</button>
+        <button class="btn btn--primary" on:click={install}>{$t.update.install}</button>
+        <button class="btn btn--ghost close" on:click={close}>{$t.common.later}</button>
       {:else if status === "error"}
-        <button class="btn btn--ghost" on:click={runCheck}>Retry</button>
-        <button class="btn btn--ghost close" on:click={close}>Close</button>
+        <button class="btn btn--ghost" on:click={runCheck}>{$t.update.retry}</button>
+        <button class="btn btn--ghost close" on:click={close}>{$t.common.close}</button>
       {:else if status !== "downloading"}
-        <button class="btn btn--ghost close" on:click={close}>Close</button>
+        <button class="btn btn--ghost close" on:click={close}>{$t.common.close}</button>
       {/if}
     </footer>
   </div>

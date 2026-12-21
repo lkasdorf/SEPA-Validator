@@ -3,6 +3,7 @@
   import { getVersion } from "@tauri-apps/api/app";
   import { openUrl } from "./api";
   import { aboutDialogOpen, aboutTab } from "./stores";
+  import { t } from "./i18n";
 
   const REPO = "https://github.com/lkasdorf/SEPA-Validator";
 
@@ -14,22 +15,14 @@
   function close() { aboutDialogOpen.set(false); }
   function link(url: string) { void openUrl(url).catch(() => {}); }
 
-  const shortcuts: [string, string][] = [
-    ["Ctrl + F", "Find in the XML viewer (step through matches)"],
-    ["Click an error / warning", "Jump to its line in the viewer"],
-    ["Enter / Space", "Open the focused file in the list"],
-    ["Drag & drop", "Validate dropped files or folders"],
-    ["Gutter arrows", "Fold / unfold individual XML blocks"],
-  ];
-
-  const licenses: [string, string][] = [
+  $: licenses = [
     ["Tauri", "MIT / Apache-2.0"],
     ["Svelte", "MIT"],
     ["CodeMirror 6 / Lezer", "MIT"],
-    ["libxml2 (statically linked)", "MIT"],
-    ["zlib (statically linked)", "Zlib"],
-    ["Rust crates (serde, quick-xml, zip, libxml, …)", "mostly MIT / Apache-2.0"],
-  ];
+    [`libxml2 (${$t.about.staticallyLinked})`, "MIT"],
+    [`zlib (${$t.about.staticallyLinked})`, "Zlib"],
+    [$t.about.rustCrates, `${$t.about.mostly} MIT / Apache-2.0`],
+  ] as [string, string][];
 
   // The full notices (~230 KB) are loaded only when asked for.
   let notices = "";
@@ -44,43 +37,43 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div class="overlay" on:click|self={close}>
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="About SEPA Validator">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={$t.about.label}>
     <header>
       <strong>SEPA Validator</strong>
-      <button class="x" on:click={close} aria-label="Close">✕</button>
+      <button class="x" on:click={close} aria-label={$t.common.close}>✕</button>
     </header>
 
     <div class="seg tabs">
-      <button class:active={$aboutTab === "about"} on:click={() => aboutTab.set("about")}>About</button>
-      <button class:active={$aboutTab === "shortcuts"} on:click={() => aboutTab.set("shortcuts")}>Shortcuts</button>
-      <button class:active={$aboutTab === "licenses"} on:click={() => aboutTab.set("licenses")}>Licenses</button>
-      <button class:active={$aboutTab === "privacy"} on:click={() => aboutTab.set("privacy")}>Privacy</button>
+      <button class:active={$aboutTab === "about"} on:click={() => aboutTab.set("about")}>{$t.about.tabAbout}</button>
+      <button class:active={$aboutTab === "shortcuts"} on:click={() => aboutTab.set("shortcuts")}>{$t.about.tabShortcuts}</button>
+      <button class:active={$aboutTab === "licenses"} on:click={() => aboutTab.set("licenses")}>{$t.about.tabLicenses}</button>
+      <button class:active={$aboutTab === "privacy"} on:click={() => aboutTab.set("privacy")}>{$t.about.tabPrivacy}</button>
     </div>
 
     <div class="content">
       {#if $aboutTab === "about"}
         <p class="lead">Version <span class="mono">{version || "…"}</span></p>
-        <p>Validates SEPA payment XML files against ISO 20022 XSD schemas. All validation runs locally on your machine.</p>
-        <p>Built with Tauri, Rust and Svelte; XSD validation by libxml2.</p>
+        <p>{$t.about.description}</p>
+        <p>{$t.about.builtWith}</p>
         <p class="links">
-          <button class="linkbtn" on:click={() => link(REPO)}>GitHub repository</button>
+          <button class="linkbtn" on:click={() => link(REPO)}>{$t.about.repository}</button>
           <span>·</span>
-          <button class="linkbtn" on:click={() => link(`${REPO}/releases`)}>Releases</button>
+          <button class="linkbtn" on:click={() => link(`${REPO}/releases`)}>{$t.about.releases}</button>
         </p>
-        <p class="muted">© 2026 Leon Kasdorf · MIT License</p>
+        <p class="muted">{$t.about.copyright}</p>
 
       {:else if $aboutTab === "shortcuts"}
         <table>
           <tbody>
-            {#each shortcuts as [key, what]}
+            {#each $t.about.shortcuts as [key, what]}
               <tr><td class="mono key">{key}</td><td>{what}</td></tr>
             {/each}
           </tbody>
         </table>
 
       {:else if $aboutTab === "licenses"}
-        <p>SEPA Validator is released under the <button class="linkbtn" on:click={() => link(`${REPO}/blob/master/LICENSE`)}>MIT License</button>.</p>
-        <p class="muted">Open-source components:</p>
+        <p>{$t.about.licenseBefore}<button class="linkbtn" on:click={() => link(`${REPO}/blob/master/LICENSE`)}>{$t.about.licenseLink}</button>{$t.about.licenseAfter}</p>
+        <p class="muted">{$t.about.components}</p>
         <table>
           <tbody>
             {#each licenses as [name, lic]}
@@ -90,25 +83,26 @@
         </table>
         <p>
           <button class="btn btn--ghost" on:click={toggleNotices} aria-expanded={showNotices}>
-            {showNotices ? "Hide" : "Show"} all third-party licenses
+            {showNotices ? $t.about.hideNotices : $t.about.showNotices}
           </button>
         </p>
         {#if showNotices}
           <!-- Focusable so keyboard users can scroll the long text. -->
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <pre class="notices" tabindex="0" aria-label="Third-party licenses">{notices || "Loading…"}</pre>
+          <pre class="notices" tabindex="0" aria-label={$t.about.noticesLabel}>{notices || $t.common.loading}</pre>
         {/if}
-        <p class="note">The ISO 20022 / DK / GBIC <strong>XSD schemas are not bundled</strong> and are not covered by this license. They remain the property of their respective owners (e.g. ebics.de, iso20022.org) under their own terms — all rights reserved.</p>
+        <!-- Fixed texts of the app with inline emphasis; nothing from a file or the network. -->
+        <p class="note">{@html $t.about.schemasNote}</p>
 
       {:else}
-        <p>All validation happens entirely on your machine. SEPA Validator does not upload, transmit, or otherwise send your XML files or their contents anywhere, except a single IBAN when you click its online check (below).</p>
-        <p>The only network actions are ones you trigger yourself: opening external links (GitHub, ebics.de, iso20022.org) in your browser, and — when you use <em>Check for Updates</em> — asking GitHub for the latest released version.</p>
-        <p>The <strong>↗</strong> button next to an IBAN opens ibancalculator.com in your browser with that IBAN in the address, so that single IBAN is sent to that site. Nothing else from the file is sent.</p>
+        {#each $t.about.privacy as paragraph}
+          <p>{@html paragraph}</p>
+        {/each}
       {/if}
     </div>
 
     <footer>
-      <button class="btn btn--ghost close" on:click={close}>Close</button>
+      <button class="btn btn--ghost close" on:click={close}>{$t.common.close}</button>
     </footer>
   </div>
 </div>

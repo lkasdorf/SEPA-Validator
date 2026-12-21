@@ -4,55 +4,56 @@
   import IbanCheckButton from "./IbanCheckButton.svelte";
   import { isStatement } from "./types";
   import { balanceLabel, kindLabel } from "./statementLabels";
+  import { t } from "./i18n";
   $: ps = $paymentSummary;
 </script>
 
 <div class="summary">
   {#if !$selectedResult}
-    <p class="muted">No file selected.</p>
+    <p class="muted">{$t.common.noFileSelected}</p>
   {:else if ps.path !== $selectedResult.path}
-    <p class="muted">Loading…</p>
+    <p class="muted">{$t.common.loading}</p>
   {:else if ps.state === "error"}
-    <p class="muted">Could not read file as XML.</p>
+    <p class="muted">{$t.common.notXml}</p>
   {:else if ps.state === "ready" && ps.data}
     {@const data = ps.data}
     {#if data.creditor}
-      <h3>Creditor (Cdtr)</h3>
+      <h3>{$t.summary.creditor}</h3>
       <dl class="cdtr">
-        <dt>Name</dt><dd>{data.creditor.name ?? "—"}</dd>
+        <dt>{$t.common.name}</dt><dd>{data.creditor.name ?? "—"}</dd>
         <dt>IBAN</dt><dd class="mono">{data.creditor.iban ?? "—"}<IbanCheckButton iban={data.creditor.iban} /></dd>
         <dt>BIC</dt><dd class="mono">{data.creditor.bic ?? "—"}</dd>
-        <dt>Creditor ID</dt><dd class="mono">{data.creditor.creditorId ?? "—"}</dd>
+        <dt>{$t.summary.creditorId}</dt><dd class="mono">{data.creditor.creditorId ?? "—"}</dd>
       </dl>
     {/if}
     {#if data.debtor}
-      <h3>Debtor (Dbtr)</h3>
+      <h3>{$t.summary.debtor}</h3>
       <dl class="cdtr">
-        <dt>Name</dt><dd>{data.debtor.name ?? "—"}</dd>
+        <dt>{$t.common.name}</dt><dd>{data.debtor.name ?? "—"}</dd>
         <dt>IBAN</dt><dd class="mono">{data.debtor.iban ?? "—"}<IbanCheckButton iban={data.debtor.iban} /></dd>
         <dt>BIC</dt><dd class="mono">{data.debtor.bic ?? "—"}</dd>
       </dl>
     {/if}
     {#if isStatement(data)}
       {#each data.statements ?? [] as s, i}
-        <h3>{kindLabel(s.kind)} {data.statements && data.statements.length > 1 ? i + 1 : ""} · {data.messageType}</h3>
+        <h3>{kindLabel(s.kind, $t)} {data.statements && data.statements.length > 1 ? i + 1 : ""} · {data.messageType}</h3>
         <dl class="cdtr">
-          <dt>Account</dt><dd class="mono">{s.iban ?? "—"}<IbanCheckButton iban={s.iban} />{s.currency ? ` · ${s.currency}` : ""}</dd>
-          {#if s.owner}<dt>Owner</dt><dd>{s.owner}</dd>{/if}
-          {#if s.bic}<dt>Bank (BIC)</dt><dd class="mono">{s.bic}</dd>{/if}
+          <dt>{$t.summary.account}</dt><dd class="mono">{s.iban ?? "—"}<IbanCheckButton iban={s.iban} />{s.currency ? ` · ${s.currency}` : ""}</dd>
+          {#if s.owner}<dt>{$t.summary.owner}</dt><dd>{s.owner}</dd>{/if}
+          {#if s.bic}<dt>{$t.summary.bank}</dt><dd class="mono">{s.bic}</dd>{/if}
           <dt>Id</dt><dd class="mono">{s.id ?? "—"}</dd>
-          <dt>Sequence no.</dt><dd class="mono">{s.electronicSeqNb ?? "—"}{s.legalSeqNb ? ` (legal ${s.legalSeqNb})` : ""}</dd>
-          <dt>Period</dt><dd class="mono">{s.from ?? "—"} – {s.to ?? "—"}</dd>
-          <dt>Entries</dt>
-          <dd class="mono">{s.entryCount} · credits {s.creditCount} = {s.creditSum} · debits {s.debitCount} = {s.debitCount > 0 ? "-" : ""}{s.debitSum}</dd>
+          <dt>{$t.summary.sequenceNo}</dt><dd class="mono">{s.electronicSeqNb ?? "—"}{s.legalSeqNb ? $t.summary.legalSeq(s.legalSeqNb) : ""}</dd>
+          <dt>{$t.summary.period}</dt><dd class="mono">{s.from ?? "—"} – {s.to ?? "—"}</dd>
+          <dt>{$t.summary.entries}</dt>
+          <dd class="mono">{s.entryCount} · {$t.summary.credits} {s.creditCount} = {s.creditSum} · {$t.summary.debits} {s.debitCount} = {s.debitCount > 0 ? "-" : ""}{s.debitSum}</dd>
         </dl>
         {#if s.balances.length > 0}
           <table>
-            <thead><tr><th>Balance</th><th>Amount</th><th>Date</th></tr></thead>
+            <thead><tr><th>{$t.summary.balance}</th><th>{$t.common.amount}</th><th>{$t.common.date}</th></tr></thead>
             <tbody>
               {#each s.balances as b}
                 <tr>
-                  <td title={balanceLabel(b.code)}>{b.code ?? "—"}</td>
+                  <td title={balanceLabel(b.code, $t)}>{b.code ?? "—"}</td>
                   <td>{b.amount ?? "—"} {b.currency ?? ""}</td>
                   <td>{b.date ?? "—"}</td>
                 </tr>
@@ -61,22 +62,22 @@
           </table>
         {/if}
       {:else}
-        <p class="muted">No statement blocks in this file.</p>
+        <p class="muted">{$t.summary.noStatements}</p>
       {/each}
     {:else}
     <h3>
-      {data.pmtInfCount} PmtInf {data.pmtInfCount === 1 ? "block" : "blocks"}{data.messageType
+      {$t.summary.pmtInfBlocks(data.pmtInfCount)}{data.messageType
         ? ` · ${data.messageType}`
         : ""}
     </h3>
     {#if data.blocks.length === 0}
-      <p class="muted">No payment blocks in this file.</p>
+      <p class="muted">{$t.summary.noBlocks}</p>
     {:else}
       <table>
         <thead>
           <tr>
             <th>#</th><th>NbOfTxs</th><th>CtrlSum</th><th>SvcLvl/Cd</th>
-            <th>LclInstrm</th><th>SeqTp</th><th>Date</th>
+            <th>LclInstrm</th><th>SeqTp</th><th>{$t.common.date}</th>
           </tr>
         </thead>
         <tbody>
@@ -96,7 +97,7 @@
     {/if}
     {/if}
   {:else}
-    <p class="muted">Loading…</p>
+    <p class="muted">{$t.common.loading}</p>
   {/if}
 </div>
 

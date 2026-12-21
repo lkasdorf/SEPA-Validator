@@ -1,5 +1,7 @@
 //! Turns libxml's raw schema messages into text a person can act on.
 
+use crate::i18n::{t, tr};
+
 /// Remove the `{namespace-uri}` libxml puts in front of every element name.
 /// Braces holding anything else (e.g. an enumeration set `{'A', 'B'}`) stay.
 pub fn strip_namespaces(text: &str) -> String {
@@ -29,45 +31,71 @@ fn is_namespace(s: &str) -> bool {
 pub fn hint_for(text: &str) -> Option<String> {
     let element = between(text, "Element '", "'");
     let tag = |name: &str| format!("<{name}>");
-    let e = element.map(tag).unwrap_or_else(|| "This element".into());
+    let e = element
+        .map(tag)
+        .unwrap_or_else(|| t("This element", "Dieses Element").into());
 
     if let Some(value) = offending_value(text) {
         if !value.trim().is_empty() && value.trim() != value {
-            return Some("The value has leading or trailing spaces; remove them.".into());
+            return Some(
+                t(
+                    "The value has leading or trailing spaces; remove them.",
+                    "Der Wert hat Leerzeichen am Anfang oder Ende; diese entfernen.",
+                )
+                .into(),
+            );
         }
     }
     if text.contains("Missing child element(s).") {
         let expected = expected_elements(text)?;
         return Some(match expected.as_slice() {
-            [one] => format!("Required element {} is missing in {e}.", tag(one)),
-            many => format!("One of {} is missing in {e}.", list(many)),
+            [one] => tr!(
+                "Required element {} is missing in {e}.",
+                "Das Pflichtelement {} fehlt in {e}.",
+                tag(one)
+            ),
+            many => tr!(
+                "One of {} is missing in {e}.",
+                "Eines von {} fehlt in {e}.",
+                list(many)
+            ),
         });
     }
     if text.contains("This element is not expected.") {
         return Some(match expected_elements(text).as_deref() {
-            Some([one]) => format!("{e} is not allowed here; expected {} (check order and spelling).", tag(one)),
-            Some(many) => format!(
+            Some([one]) => tr!(
+                "{e} is not allowed here; expected {} (check order and spelling).",
+                "{e} ist hier nicht erlaubt; erwartet wird {} (Reihenfolge und Schreibweise prüfen).",
+                tag(one)
+            ),
+            Some(many) => tr!(
                 "{e} is not allowed here; expected one of {} (check order and spelling).",
+                "{e} ist hier nicht erlaubt; erwartet wird eines von {} (Reihenfolge und Schreibweise prüfen).",
                 list(many)
             ),
-            None => format!("{e} is not allowed here (unknown element, wrong position, or it occurs too often)."),
+            None => tr!(
+                "{e} is not allowed here (unknown element, wrong position, or it occurs too often).",
+                "{e} ist hier nicht erlaubt (unbekanntes Element, falsche Position oder es kommt zu oft vor)."
+            ),
         });
     }
     if text.contains("[facet 'enumeration']") {
         let value = offending_value(text)?;
         let set = between(text, "of the set {", "}")?.replace('\'', "");
-        return Some(format!(
-            "'{value}' is not an allowed code; use one of {set}."
+        return Some(tr!(
+            "'{value}' is not an allowed code; use one of {set}.",
+            "'{value}' ist kein erlaubter Code; einen von {set} verwenden."
         ));
     }
     if text.contains("[facet 'minLength']") && offending_value(text) == Some("") {
-        return Some(format!("{e} must not be empty."));
+        return Some(tr!("{e} must not be empty.", "{e} darf nicht leer sein."));
     }
     if text.contains("[facet 'maxLength']") {
         let len = between(text, "has a length of '", "'")?;
         let max = between(text, "maximum length of '", "'")?;
-        return Some(format!(
-            "{e} is too long: {len} characters, at most {max} allowed."
+        return Some(tr!(
+            "{e} is too long: {len} characters, at most {max} allowed.",
+            "{e} ist zu lang: {len} Zeichen, höchstens {max} erlaubt."
         ));
     }
     if text.contains("is not a valid value of the atomic type") {
@@ -76,8 +104,9 @@ pub fn hint_for(text: &str) -> Option<String> {
             .chars()
             .all(|c| c.is_ascii_digit() || c == ',' || c == '.');
         if numeric && value.contains(',') {
-            return Some(format!(
+            return Some(tr!(
                 "Use a dot as the decimal separator, e.g. {}.",
+                "Einen Punkt als Dezimaltrennzeichen verwenden, z. B. {}.",
                 value.replace('.', "").replace(',', ".")
             ));
         }
@@ -221,5 +250,22 @@ mod tests {
     #[test]
     fn no_hint_for_unknown_messages() {
         assert_eq!(hint("Something else entirely."), None);
+    }
+
+    #[test]
+    fn hints_are_written_in_the_chosen_language() {
+        let _german = crate::i18n::scope(crate::i18n::Lang::De);
+        let raw = format!(
+            "Element '{NS}GrpHdr': Missing child element(s). Expected is ( {NS}InitgPty )."
+        );
+        assert_eq!(
+            hint(&raw).as_deref(),
+            Some("Das Pflichtelement <InitgPty> fehlt in <GrpHdr>.")
+        );
+        let comma = format!("Element '{NS}CtrlSum': '1250,00' is not a valid value of the atomic type 'DecimalNumber'.");
+        assert_eq!(
+            hint(&comma).as_deref(),
+            Some("Einen Punkt als Dezimaltrennzeichen verwenden, z. B. 1250.00.")
+        );
     }
 }

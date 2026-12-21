@@ -12,6 +12,8 @@ use std::path::Path;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 
+use crate::i18n::{t, tr};
+
 /// Why a file could not be formatted; `line`/`column` refer to the original file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FormatError {
@@ -54,7 +56,11 @@ pub fn format_bytes(bytes: &[u8]) -> Result<String, FormatError> {
         at(
             bytes,
             e.valid_up_to(),
-            "Invalid UTF-8 byte sequence (SEPA files must be UTF-8 encoded).".into(),
+            t(
+                "Invalid UTF-8 byte sequence (SEPA files must be UTF-8 encoded).",
+                "Ungültige UTF-8-Bytefolge (SEPA-Dateien müssen UTF-8-kodiert sein).",
+            )
+            .into(),
         )
     })?;
 
@@ -76,7 +82,10 @@ pub fn format_bytes(bytes: &[u8]) -> Result<String, FormatError> {
             at(
                 bytes,
                 reader.error_position() as usize,
-                format!("XML not well-formed: {e}"),
+                tr!(
+                    "XML not well-formed: {e}",
+                    "Das XML ist nicht wohlgeformt: {e}"
+                ),
             )
         })?;
         match event {
@@ -159,7 +168,11 @@ pub fn format_bytes(bytes: &[u8]) -> Result<String, FormatError> {
                 return Err(at(
                     bytes,
                     reader.buffer_position() as usize,
-                    "DOCTYPE declarations are not allowed in SEPA files.".into(),
+                    t(
+                        "DOCTYPE declarations are not allowed in SEPA files.",
+                        "DOCTYPE-Deklarationen sind in SEPA-Dateien nicht erlaubt.",
+                    )
+                    .into(),
                 ));
             }
             Event::Eof => {
@@ -167,8 +180,9 @@ pub fn format_bytes(bytes: &[u8]) -> Result<String, FormatError> {
                     return Err(at(
                         bytes,
                         bytes.len(),
-                        format!(
+                        tr!(
                             "Unexpected end of file: element <{}> is never closed (file truncated?).",
+                            "Unerwartetes Dateiende: Das Element <{}> wird nie geschlossen (Datei abgeschnitten?).",
                             String::from_utf8_lossy(name)
                         ),
                     ));

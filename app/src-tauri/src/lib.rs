@@ -1,6 +1,7 @@
 mod commands;
 mod formatting;
 mod gvc;
+mod i18n;
 mod messages;
 mod model;
 mod payments;

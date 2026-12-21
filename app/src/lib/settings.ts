@@ -10,47 +10,16 @@ export type RuleGroup =
   | "addresses-remittance"
   | "accounts-parties";
 
-export const RULE_GROUPS: { id: RuleGroup; label: string; detail: string }[] = [
-  {
-    id: "characters",
-    label: "Character set",
-    detail: "Only the DK character set (IDs without umlauts or & * $ %), no namespace prefixes.",
-  },
-  {
-    id: "references",
-    label: "References and IDs",
-    detail:
-      "MsgId, PmtInfId, EndToEndId, MndtId … must not start or end with / or contain //; no two files of a run with the same MsgId.",
-  },
-  {
-    id: "payment-type",
-    label: "Payment type and levels",
-    detail:
-      "Service level, LclInstrm, no CORE/B2B mix, ChrgBr SLEV; PmtTpInf, CdtrSchmeId, ultimate parties and ChrgBr on one level only.",
-  },
-  {
-    id: "creditor",
-    label: "Creditor ID and mandate",
-    detail: "Creditor identifier check digits and scheme SEPA, mandate amendments (AmdmntInd, SMNDA).",
-  },
-  {
-    id: "amounts-names",
-    label: "Amounts and names",
-    detail:
-      "Names at most 70 characters; amounts 0.01 to 999,999,999.99 and control sums with 2 decimals; direct debits in EUR.",
-  },
-  {
-    id: "addresses-remittance",
-    label: "Addresses and remittance information",
-    detail:
-      "Postal addresses with town and country (ISO 2019 versions), debtor address outside the EU/EEA; one Ustrd or one Strd (SCOR).",
-  },
-  {
-    id: "accounts-parties",
-    label: "Accounts, banks and party IDs",
-    detail:
-      "Accounts as IBAN; banks by BIC or NOTPROVIDED only, without clearing code, name or address; one identification per organisation or person (OrgId, PrvtId) with a known scheme code.",
-  },
+/** The groups in the order the settings list them. Their names and
+ *  descriptions are in the interface texts (`settings.groups`). */
+export const RULE_GROUPS: { id: RuleGroup }[] = [
+  { id: "characters" },
+  { id: "references" },
+  { id: "payment-type" },
+  { id: "creditor" },
+  { id: "amounts-names" },
+  { id: "addresses-remittance" },
+  { id: "accounts-parties" },
 ];
 
 const KEY = "sepa-validator.disabledRules";
