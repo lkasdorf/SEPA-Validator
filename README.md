@@ -56,7 +56,7 @@ A native Windows application that validates one or many files at once and lets y
   - IBAN check digits (mod 97).
   - Execution or collection dates in the past.
   - Duplicate EndToEndIds.
-  - Mandate signature dates (`DtOfSgntr`) after the collection date or in the future.
+  - Mandate signature dates (`DtOfSgntr`) after the collection date, in the future or before 1960 (a typo such as `0226` for `2026`).
   - Statements (camt): opening balance plus booked entries must equal the closing balance, and the transaction summary must match the entries.
 - **DK usage rules** that the schema accepts but banks following the German DK rules reject, reported as **errors**. They apply to SEPA credit transfers and direct debits, not to Swiss files or the DK urgent and foreign subsets:
   - Character set: only the Latin characters, plus umlauts, ß, `& * $ %`; references and IDs without those extras.

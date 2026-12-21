@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Implausibly old mandate signature dates are a warning.** A `DtOfSgntr` before 1960 is almost always a typo in the year (e.g. `0226-12-15` instead of `2026-12-15`); the schema accepts it. Direct debits did not exist before the 1960s, so old migrated mandates are not affected. Like the other signature date warnings, it is shown once per file with the number of further ones.
+
 ## [2.10.0] - 2026-11-23
 
 ### Added
