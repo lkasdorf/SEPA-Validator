@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Every finding is listed at its own line.** Errors and warnings that occur more than once are no longer combined into one message with "N more in this file" or "N more transactions in this payment block too". This covers the DK rules (e.g. names over 70 characters, amounts, addresses, remittance information, PmtTpInf/CdtrSchmeId on both or neither level) and past execution or collection dates per payment block. A file with many findings now has a correspondingly long log; the Errors/Warnings filter and the search help to narrow it down.
 - **Every wrong mandate signature date is its own warning.** Until now a file got one signature date warning plus "N more in this file", so the other wrong dates (e.g. `9999-12-31` next to `0226-12-15`) and their lines stayed hidden. Now each `DtOfSgntr` that is in the future, after the collection date or before 1960 is listed with its line.
 
 ## [2.11.0] - 2026-12-21

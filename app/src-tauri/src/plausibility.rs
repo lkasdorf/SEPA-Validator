@@ -222,9 +222,6 @@ struct Checker<'a> {
     block: Option<Totals>,
     pending_amount: Option<Option<Amount>>,
     end_to_end: HashMap<String, u32>,
-    /// First past-date warning per kind (index into `out`) and how many more followed,
-    /// so a file with thousands of payment blocks gets one warning, not thousands.
-    past_dates: HashMap<&'static str, (usize, u32)>,
     /// The collection date of the current PmtInf (pain.008).
     collection: Option<String>,
     out: Vec<Message>,
@@ -368,11 +365,6 @@ impl Checker<'_> {
         let well_formed = !date.is_empty();
         // 1999-01-01 is the German DK convention for "execute as soon as possible".
         if well_formed && date != "1999-01-01" && date < self.today {
-            if let Some((_, more)) = self.past_dates.get_mut(what) {
-                *more += 1;
-                return;
-            }
-            self.past_dates.insert(what, (self.out.len(), 0));
             self.out.push(warning(
                 format!("Requested {what} date {date} is in the past."),
                 line,
@@ -382,16 +374,6 @@ impl Checker<'_> {
     }
 
     fn finish(mut self) -> Vec<Message> {
-        for (index, more) in self.past_dates.values() {
-            if *more > 0 {
-                let m = &mut self.out[*index];
-                let blocks = if *more == 1 { "block" } else { "blocks" };
-                m.text = m.text.replace(
-                    " is in the past.",
-                    &format!(" is in the past ({more} more payment {blocks} too)."),
-                );
-            }
-        }
         if let Some(file) = self.file.take() {
             file.compare("GrpHdr", &mut self.out);
         }
@@ -729,7 +711,7 @@ mod tests {
     }
 
     #[test]
-    fn past_dates_in_many_payment_blocks_are_reported_once() {
+    fn past_dates_in_many_payment_blocks_are_each_reported() {
         let block = |d: &str| {
             format!(
                 "<PmtInf>
@@ -749,11 +731,17 @@ mod tests {
             block("2026-10-03"),
         );
         let w = check(&xml, TODAY);
-        assert_eq!(w.len(), 1, "{w:?}");
+        let texts: Vec<&str> = w.iter().map(|m| m.text.as_str()).collect();
         assert_eq!(
-            w[0].text,
-            "Requested collection date 2026-10-01 is in the past (2 more payment blocks too)."
+            texts,
+            vec![
+                "Requested collection date 2026-10-01 is in the past.",
+                "Requested collection date 2026-10-02 is in the past.",
+                "Requested collection date 2026-10-03 is in the past.",
+            ]
         );
+        let lines: Vec<Option<u32>> = w.iter().map(|m| m.line).collect();
+        assert_eq!(lines, vec![Some(4), Some(7), Some(10)]);
     }
 
     #[test]
