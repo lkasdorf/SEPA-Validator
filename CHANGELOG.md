@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Every wrong mandate signature date is its own warning.** Until now a file got one signature date warning plus "N more in this file", so the other wrong dates (e.g. `9999-12-31` next to `0226-12-15`) and their lines stayed hidden. Now each `DtOfSgntr` that is in the future, after the collection date or before 1960 is listed with its line.
+
 ## [2.11.0] - 2026-12-21
 
 ### Added
