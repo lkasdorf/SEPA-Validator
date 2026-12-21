@@ -4,6 +4,7 @@
   import { selectedDraft } from "./drafts";
   import { saveFormatted } from "./api";
   import { formattedCopyPath } from "./viewer";
+  import { t } from "./i18n";
 
   let note = "";
   let failed = false;
@@ -26,7 +27,7 @@
     if (!target) return;
     try {
       await saveFormatted(source, target);
-      show(`Saved ${target.split(/[\\/]/).pop()}`, false);
+      show($t.edit.saved(target.split(/[\\/]/).pop() ?? target), false);
     } catch (e) {
       show(String(e), true);
     }
@@ -35,9 +36,7 @@
 
 <!-- It formats the file on disk, so it would silently drop unsaved edits. -->
 <button class="btn btn--ghost" on:click={saveCopy} disabled={!$selectedResult || !!$selectedDraft}
-        title={$selectedDraft
-          ? "Unsaved edits: use Save copy to keep them"
-          : "Save the indented XML as shown here as a new file (values stay unchanged)"}>Save formatted…</button>
+        title={$selectedDraft ? $t.edit.saveFormattedUnsaved : $t.edit.saveFormattedTitle}>{$t.edit.saveFormatted}</button>
 <span class="note" class:failed role="status" aria-live="polite">{note}</span>
 
 <style>

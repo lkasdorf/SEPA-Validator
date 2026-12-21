@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { EditorState, StateEffect, StateField, RangeSetBuilder, type Extension, type Text } from "@codemirror/state";
+  import { Compartment, EditorState, StateEffect, StateField, RangeSetBuilder, type Extension, type Text } from "@codemirror/state";
   import { EditorView, lineNumbers, keymap, Decoration, type DecorationSet } from "@codemirror/view";
   import { xml } from "@codemirror/lang-xml";
   import { oneDark } from "@codemirror/theme-one-dark";
@@ -13,6 +13,7 @@
   import { errorLinesOf, minimalChange } from "./viewer";
   import { drafts, editorStates, setDirty, shownResult } from "./drafts";
   import { registerEditor, saveDraft } from "./editing";
+  import { t } from "./i18n";
 
   let host: HTMLDivElement;
   let view: EditorView | null = null;
@@ -97,11 +98,22 @@
       },
     })];
 
+  // CodeMirror's own texts (search panel, fold gutter) in the interface language.
+  const phrases = new Compartment();
+  const phrasesFor = (texts: Record<string, string>) => EditorState.phrases.of(texts);
+
   /** A fresh state per file. Large files skip highlighting and folding. */
   function stateFor(text: string): EditorState {
     const large = text.length > HEAVY_LIMIT;
-    return EditorState.create({ doc: text, extensions: large ? BASE : [...BASE, ...HEAVY] });
+    const base = [...BASE, phrases.of(phrasesFor($t.editor))];
+    return EditorState.create({ doc: text, extensions: large ? base : [...base, ...HEAVY] });
   }
+
+  /** Switch the editor's texts to the current language (no document change). */
+  function applyPhrases(texts: Record<string, string>) {
+    view?.dispatch({ effects: phrases.reconfigure(phrasesFor(texts)) });
+  }
+  $: applyPhrases($t.editor);
 
   onMount(() => {
     view = new EditorView({ parent: host, state: stateFor("") });
@@ -138,6 +150,7 @@
     if (kept && $drafts[path]) {
       view.setState(kept.state);
       original = kept.original;
+      applyPhrases($t.editor); // the language may have changed while it was kept
     } else {
       view.setState(stateFor(text));
       original = view.state.doc;
@@ -172,7 +185,7 @@
       const token = latest.begin();
       let text = "";
       if (!(editorStates.has(path) && $drafts[path])) { // a draft needs no reload
-        try { text = await readFormatted(path); } catch { text = "(could not read file)"; }
+        try { text = await readFormatted(path); } catch { text = $t.edit.couldNotRead; }
       }
       if (!latest.isCurrent(token)) return; // a newer selection won; don't overwrite it
       show(text, key, path);

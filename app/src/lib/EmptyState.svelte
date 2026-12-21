@@ -1,6 +1,7 @@
 <script lang="ts">
   import { schemaCounts, schemaDialogOpen, dragging } from "./stores";
   import { pickFiles, pickFolder } from "./validation";
+  import { t } from "./i18n";
 
   $: missing = $schemaCounts.total - $schemaCounts.present;
 </script>
@@ -11,16 +12,16 @@
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
       <path d="M14 3v5h5M9.5 13.5l-1.5 1.5 1.5 1.5M14.5 13.5l1.5 1.5-1.5 1.5" />
     </svg>
-    <h2>Drop SEPA XML files or a folder here</h2>
-    <p>They are checked against the ISO 20022 / SPS schemas. Everything stays on this computer.</p>
+    <h2>{$t.empty.title}</h2>
+    <p>{$t.empty.text}</p>
     <div class="actions">
-      <button class="btn btn--primary" on:click={pickFiles}>Select Files…</button>
-      <button class="btn btn--ghost" on:click={pickFolder}>Select Folder…</button>
+      <button class="btn btn--primary" on:click={pickFiles}>{$t.common.selectFiles}</button>
+      <button class="btn btn--ghost" on:click={pickFolder}>{$t.common.selectFolder}</button>
     </div>
     {#if $schemaCounts.total > 0 && missing > 0}
       <p class="schemas">
-        {$schemaCounts.present} of {$schemaCounts.total} schemas imported. Files whose schema is missing can't be checked.
-        <button class="link" on:click={() => schemaDialogOpen.set(true)}>Import schemas…</button>
+        {$t.empty.schemasMissing($schemaCounts.present, $schemaCounts.total)}
+        <button class="link" on:click={() => schemaDialogOpen.set(true)}>{$t.empty.importSchemas}</button>
       </p>
     {/if}
   </div>

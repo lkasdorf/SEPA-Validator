@@ -1,18 +1,19 @@
 <script lang="ts">
   import { summary, progress } from "./stores";
+  import { t } from "./i18n";
 </script>
 
 <footer class="summary">
   {#if $progress.running}
     <div class="bar"><div class="fill" style="width:{$progress.total ? ($progress.done / $progress.total) * 100 : 0}%"></div></div>
-    <span>Validating {$progress.done}/{$progress.total}…</span>
+    <span>{$t.summaryBar.validating($progress.done, $progress.total)}</span>
   {:else}
-    {#if $progress.cancelled}<span class="warn">Cancelled after {$progress.done} of {$progress.total}</span>{/if}
-    <span>{$summary.total} files</span>
-    <span class="ok">OK {$summary.ok}</span>
-    <span class="err">Invalid {$summary.invalid}</span>
-    <span class="warn">Warnings {$summary.warnings}</span>
-    <span class="warn">No schema {$summary.noSchema}</span>
+    {#if $progress.cancelled}<span class="warn">{$t.summaryBar.cancelled($progress.done, $progress.total)}</span>{/if}
+    <span>{$t.summaryBar.files($summary.total)}</span>
+    <span class="ok">{$t.summaryBar.ok} {$summary.ok}</span>
+    <span class="err">{$t.summaryBar.invalid} {$summary.invalid}</span>
+    <span class="warn">{$t.summaryBar.warnings} {$summary.warnings}</span>
+    <span class="warn">{$t.summaryBar.noSchema} {$summary.noSchema}</span>
   {/if}
 </footer>
 

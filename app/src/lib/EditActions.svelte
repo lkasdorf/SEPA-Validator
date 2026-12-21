@@ -1,16 +1,17 @@
 <script lang="ts">
   import { selectedDraft } from "./drafts";
   import { validateDraft, saveDraft, discardDraft, editBusy, editNote } from "./editing";
+  import { t } from "./i18n";
 </script>
 
 {#if $selectedDraft}
-  <span class="modified" title="The text differs from the file on disk">● Modified</span>
+  <span class="modified" title={$t.edit.modifiedTitle}>{$t.edit.modified}</span>
   <button class="btn btn--primary" on:click={validateDraft} disabled={$editBusy}
-          title="Check the edited text without saving it">Validate</button>
+          title={$t.edit.validateTitle}>{$t.edit.validate}</button>
   <button class="btn btn--ghost" on:click={saveDraft} disabled={$editBusy}
-          title="Save the edited text as NAME_editN.xml next to the original (Ctrl+S)">Save copy</button>
+          title={$t.edit.saveCopyTitle}>{$t.edit.saveCopy}</button>
   <button class="btn btn--ghost" on:click={discardDraft} disabled={$editBusy}
-          title="Put the file's text back (Ctrl+Z brings the edits back)">Discard</button>
+          title={$t.edit.discardTitle}>{$t.edit.discard}</button>
 {/if}
 {#if $editNote}
   <span class="note" class:failed={$editNote.failed} role="status" aria-live="polite">{$editNote.text}</span>

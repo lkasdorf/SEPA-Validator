@@ -3,6 +3,7 @@
   import { drafts } from "./drafts";
   import { statusLabel } from "./types";
   import type { ValidationResult } from "./types";
+  import { t } from "./i18n";
 
   function icon(r: ValidationResult): string {
     switch (r.status) {
@@ -24,14 +25,14 @@
     <li class:selected={i === $selectedIndex} on:click={() => selectedIndex.set(i)}
         on:keydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectedIndex.set(i); } }}
         role="button" tabindex="0"
-        title={statusLabel(r)}>
+        title={statusLabel(r, $t)}>
       <span class="icon {cls(r)}">{icon(r)}</span>
       <span class="name">{r.file}</span>
-      {#if $drafts[r.path]}<span class="dirty" title="Unsaved edits">●</span>{/if}
+      {#if $drafts[r.path]}<span class="dirty" title={$t.common.unsavedEdits}>●</span>{/if}
     </li>
   {/each}
   {#if $results.length === 0}
-    <li class="empty">No files yet — add files or drag &amp; drop.</li>
+    <li class="empty">{$t.fileList.empty}</li>
   {/if}
 </ul>
 

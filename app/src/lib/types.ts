@@ -1,3 +1,5 @@
+import type { Messages } from "./i18n";
+
 export type Severity = "error" | "warning";
 export type StatusKind = "ok" | "invalid" | "warnings" | "no_schema" | "error";
 
@@ -32,17 +34,14 @@ export type ValidationEvent =
   | { event: "result"; data: { index: number; result: ValidationResult } }
   | { event: "finished"; data: { total: number; cancelled: boolean } };
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /** Human label like the old tool: "INVALID (2 errors, 1 warning)". */
-export function statusLabel(r: ValidationResult): string {
+export function statusLabel(r: ValidationResult, m: Messages): string {
   switch (r.status) {
-    case "ok": return "OK";
-    case "warnings": return `WARNINGS (${r.warnings})`;
-    case "no_schema": return "NO SCHEMA";
-    case "error": return "ERROR";
-    case "invalid":
-      return `INVALID (${count(r.errors, "error")}${r.warnings ? `, ${count(r.warnings, "warning")}` : ""})`;
+    case "ok": return m.status.ok;
+    case "warnings": return m.status.warnings(r.warnings);
+    case "no_schema": return m.status.noSchema;
+    case "error": return m.status.error;
+    case "invalid": return m.status.invalid(r.errors, r.warnings);
   }
 }
 

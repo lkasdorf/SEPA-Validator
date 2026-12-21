@@ -9,6 +9,7 @@ use quick_xml::name::ResolveResult;
 use quick_xml::reader::{NsReader, Reader};
 
 use crate::formatting::format_bytes;
+use crate::i18n::{t, tr};
 use crate::model::{Message, Severity, Status, ValidationResult};
 use crate::schema;
 
@@ -229,9 +230,12 @@ impl Validator {
             Ok(b) => b,
             Err(e) => {
                 let text = if path.exists() {
-                    format!("Cannot read the file: {e}")
+                    tr!(
+                        "Cannot read the file: {e}",
+                        "Die Datei lässt sich nicht lesen: {e}"
+                    )
                 } else {
-                    "File not found.".into()
+                    t("File not found.", "Datei nicht gefunden.").into()
                 };
                 return ValidationResult {
                     file: file_name_of(path),
@@ -285,12 +289,16 @@ impl Validator {
                     String::new(),
                     String::new(),
                     vec![Message {
-                        severity: Severity::Error,
-                        text: "No XML namespace detected. File may not be valid XML.".into(),
-                        line: None,
-                        column: None,
-                        hint: None,
-                    }],
+                    severity: Severity::Error,
+                    text: t(
+                        "No XML namespace detected. File may not be valid XML.",
+                        "Kein XML-Namespace erkannt. Die Datei ist womöglich kein gültiges XML.",
+                    )
+                    .into(),
+                    line: None,
+                    column: None,
+                    hint: None,
+                }],
                     Status::Error,
                     1,
                     0,
@@ -311,7 +319,10 @@ impl Validator {
                     String::new(),
                     vec![Message {
                         severity: Severity::Warning,
-                        text: format!("No matching schema for namespace: {ns}"),
+                        text: tr!(
+                            "No matching schema for namespace: {ns}",
+                            "Kein passendes Schema für den Namespace: {ns}"
+                        ),
                         line: None,
                         column: None,
                         hint: None,
@@ -329,8 +340,9 @@ impl Validator {
                 schema_name.to_string(),
                 vec![Message {
                     severity: Severity::Warning,
-                    text: format!(
-                        "Schema '{schema_name}' not imported. Open Schemas… to import it."
+                    text: tr!(
+                        "Schema '{schema_name}' not imported. Open Schemas… to import it.",
+                        "Schema '{schema_name}' ist nicht importiert. Schemas… öffnen, um es zu importieren."
                     ),
                     line: None,
                     column: None,
@@ -450,7 +462,10 @@ impl Validator {
         if rc != 0 && !has_errors(&messages) {
             messages.push(Message {
                 severity: Severity::Error,
-                text: format!("Schema validation failed (libxml2 code {rc})."),
+                text: tr!(
+                    "Schema validation failed (libxml2 code {rc}).",
+                    "Die Schemaprüfung ist fehlgeschlagen (libxml2-Code {rc})."
+                ),
                 line: None,
                 column: None,
                 hint: None,
@@ -461,10 +476,20 @@ impl Validator {
 
     fn compile(&self, filename: &str) -> Result<SchemaValidationContext, String> {
         let path = self.schema_dir.join(filename);
-        let path_str = path.to_str().ok_or("schema path is not valid UTF-8")?;
+        let path_str = path.to_str().ok_or_else(|| {
+            t(
+                "schema path is not valid UTF-8",
+                "Der Schemapfad ist kein gültiges UTF-8",
+            )
+        })?;
         let mut parser = SchemaParserContext::from_file(path_str);
-        SchemaValidationContext::from_parser(&mut parser)
-            .map_err(|errs| format!("Failed to load schema: {} error(s)", errs.len()))
+        SchemaValidationContext::from_parser(&mut parser).map_err(|errs| {
+            tr!(
+                "Failed to load schema: {} error(s)",
+                "Das Schema ließ sich nicht laden: {} Fehler",
+                errs.len()
+            )
+        })
     }
 }
 
@@ -479,8 +504,15 @@ fn parse_strict(text: &str) -> Result<Document, Message> {
         column: None,
         hint: None,
     };
-    let len = i32::try_from(text.len())
-        .map_err(|_| fail("File too large to validate (over 2 GB).".into()))?;
+    let len = i32::try_from(text.len()).map_err(|_| {
+        fail(
+            t(
+                "File too large to validate (over 2 GB).",
+                "Die Datei ist zu groß für die Prüfung (über 2 GB).",
+            )
+            .into(),
+        )
+    })?;
     let options = b::xmlParserOption_XML_PARSE_NONET
         | b::xmlParserOption_XML_PARSE_BIG_LINES
         | b::xmlParserOption_XML_PARSE_NOERROR
@@ -488,7 +520,13 @@ fn parse_strict(text: &str) -> Result<Document, Message> {
     unsafe {
         let ctxt = b::xmlNewParserCtxt();
         if ctxt.is_null() {
-            return Err(fail("Could not create the XML parser.".into()));
+            return Err(fail(
+                t(
+                    "Could not create the XML parser.",
+                    "Der XML-Parser ließ sich nicht anlegen.",
+                )
+                .into(),
+            ));
         }
         let doc = b::xmlCtxtReadMemory(
             ctxt,
@@ -501,11 +539,15 @@ fn parse_strict(text: &str) -> Result<Document, Message> {
         let result = if doc.is_null() {
             let err = b::xmlCtxtGetLastError(ctxt.cast());
             Err(if err.is_null() {
-                fail("XML not well-formed.".into())
+                fail(t("XML not well-formed.", "Das XML ist nicht wohlgeformt.").into())
             } else {
                 let mut m = to_message(&libxml::error::StructuredError::from_raw(err));
                 m.severity = Severity::Error;
-                m.text = format!("XML not well-formed: {}", m.text);
+                m.text = tr!(
+                    "XML not well-formed: {}",
+                    "Das XML ist nicht wohlgeformt: {}",
+                    m.text
+                );
                 m
             })
         } else {
@@ -534,7 +576,11 @@ fn to_message(e: &libxml::error::StructuredError) -> Message {
         XmlErrorLevel::Warning => Severity::Warning,
         _ => Severity::Error,
     };
-    let raw = e.message.as_deref().unwrap_or("validation error").trim();
+    let raw = e
+        .message
+        .as_deref()
+        .unwrap_or(t("validation error", "Prüffehler"))
+        .trim();
     let text = crate::messages::strip_namespaces(raw);
     let hint = crate::messages::hint_for(&text);
     let line = e.line.filter(|l| *l > 0).map(|l| l as u32);
@@ -1032,5 +1078,24 @@ mod tests {
             }
         }
         assert!(r.messages.iter().any(|m| m.line.is_some()));
+    }
+
+    #[test]
+    fn results_are_written_in_the_chosen_language() {
+        let _german = crate::i18n::scope(crate::i18n::Lang::De);
+        let mut validator = Validator::new(std::env::temp_dir());
+        let r = validator.validate_bytes(Path::new("x.xml"), b"<Document/>");
+        assert_eq!(
+            r.messages[0].text,
+            "Kein XML-Namespace erkannt. Die Datei ist womöglich kein gültiges XML."
+        );
+        let r = validator.validate_bytes(
+            Path::new("x.xml"),
+            b"<Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:pain.999.001.01\"/>",
+        );
+        assert_eq!(
+            r.messages[0].text,
+            "Kein passendes Schema für den Namespace: urn:iso:std:iso:20022:tech:xsd:pain.999.001.01"
+        );
     }
 }

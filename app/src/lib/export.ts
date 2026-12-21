@@ -1,5 +1,7 @@
+import { get } from "svelte/store";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "./api";
+import { t, type Messages } from "./i18n";
 import type { ValidationResult, RemittanceEntry } from "./types";
 import { statusLabel } from "./types";
 import { transactionsCsv } from "./transactionsCsv";
@@ -13,18 +15,24 @@ function stamp(): string {
 export async function exportTxt(results: ValidationResult[]): Promise<void> {
   const path = await save({ defaultPath: `SEPA_Validation_${stamp()}.txt`, filters: [{ name: "Text", extensions: ["txt"] }] });
   if (!path) return;
+  await writeTextFile(path, validationReport(results, new Date().toISOString(), get(t)));
+}
+
+/** The TXT report of a run, in the interface language. `created` is its timestamp. */
+export function validationReport(results: ValidationResult[], created: string, m: Messages): string {
+  const w = m.report;
   const ok = results.filter((r) => r.status === "ok").length;
-  let out = `SEPA XML Validation - ${new Date().toISOString()}\n${results.length} files | OK: ${ok} | Failed: ${results.length - ok}\n${"=".repeat(80)}\n`;
+  let out = `${w.title} - ${created}\n${w.totals(results.length, ok, results.length - ok)}\n${"=".repeat(80)}\n`;
   for (const r of results) {
-    out += `\nFile: ${r.path}\nNamespace: ${r.namespace}\nSchema: ${r.schema}\nStatus: ${statusLabel(r)}\n`;
-    r.messages.forEach((m, i) => {
-      const loc = m.line ? ` (Line ${m.line}${m.column ? `, Col ${m.column}` : ""})` : "";
-      out += `[${i + 1}] ${m.severity.toUpperCase()}: ${m.text}${loc}\n`;
-      if (m.hint) out += `    Hint: ${m.hint}\n`;
+    out += `\n${w.file}: ${r.path}\n${w.namespace}: ${r.namespace}\n${w.schema}: ${r.schema}\n${w.status}: ${statusLabel(r, m)}\n`;
+    r.messages.forEach((msg, i) => {
+      const loc = msg.line ? ` (${w.line} ${msg.line}${msg.column ? `, ${w.column} ${msg.column}` : ""})` : "";
+      out += `[${i + 1}] ${msg.severity === "error" ? w.error : w.warning}: ${msg.text}${loc}\n`;
+      if (msg.hint) out += `    ${w.hint}: ${msg.hint}\n`;
     });
     out += `${"-".repeat(80)}\n`;
   }
-  await writeTextFile(path, out);
+  return out;
 }
 
 export async function exportCsv(results: ValidationResult[]): Promise<void> {
@@ -33,7 +41,7 @@ export async function exportCsv(results: ValidationResult[]): Promise<void> {
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
   let out = "file;namespace;schema;status;errors;warnings\n";
   for (const r of results) {
-    out += [esc(r.file), esc(r.namespace), esc(r.schema), esc(statusLabel(r)), r.errors, r.warnings].join(";") + "\n";
+    out += [esc(r.file), esc(r.namespace), esc(r.schema), esc(statusLabel(r, get(t))), r.errors, r.warnings].join(";") + "\n";
   }
   await writeTextFile(path, out);
 }
@@ -49,7 +57,8 @@ export async function exportRemittanceCsv(
   });
   if (!path) return;
   const esc = (s: string) => `"${s.replace(/"/g, '""')}"`;
-  let out = "#;Origin;Remittance info\n";
+  const m = get(t);
+  let out = `#;${m.remittance.origin};${m.common.remittanceInfo}\n`;
   transactions.forEach((t, i) => {
     const origin = t.instrId ?? t.endToEndId ?? "";
     const remittance = (t.ustrd ?? "").replace(/\r?\n/g, " ");
@@ -70,5 +79,5 @@ export async function exportTransactionsCsv(
     filters: [{ name: "CSV", extensions: ["csv"] }],
   });
   if (!path) return;
-  await writeTextFile(path, transactionsCsv(transactions, directDebit, numbers));
+  await writeTextFile(path, transactionsCsv(transactions, directDebit, get(t), numbers));
 }

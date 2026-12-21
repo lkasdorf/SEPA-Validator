@@ -7,6 +7,7 @@
   import { exportTxt, exportCsv } from "./export";
   import { get } from "svelte/store";
   import Menu from "./Menu.svelte";
+  import { t } from "./i18n";
   function doExportTxt() { exportTxt(get(results)); }
   function doExportCsv() { exportCsv(get(results)); }
 
@@ -20,7 +21,7 @@
   }
   $: if (!$schemaDialogOpen) refreshSchemaBadge();
   function toggleTheme() {
-    theme.update((t) => (t === "dark" ? "light" : "dark"));
+    theme.update((current) => (current === "dark" ? "light" : "dark"));
   }
 
   onMount(() => {
@@ -35,19 +36,19 @@
 
 <header class="toolbar">
   <strong class="brand">SEPA XML Validator</strong>
-  <button class="btn btn--primary" on:click={pickFiles}>Select Files…</button>
-  <button class="btn btn--ghost" on:click={pickFolder}>Select Folder…</button>
-  <button class="btn btn--ghost" on:click={doExportTxt} disabled={$results.length === 0}>Export TXT</button>
-  <button class="btn btn--ghost" on:click={doExportCsv} disabled={$results.length === 0}>Export CSV</button>
-  <button class="btn btn--ghost" on:click={() => schemaDialogOpen.set(true)}>Schemas… {$schemaCounts.total ? `(${$schemaCounts.present}/${$schemaCounts.total})` : ""}</button>
+  <button class="btn btn--primary" on:click={pickFiles}>{$t.common.selectFiles}</button>
+  <button class="btn btn--ghost" on:click={pickFolder}>{$t.common.selectFolder}</button>
+  <button class="btn btn--ghost" on:click={doExportTxt} disabled={$results.length === 0}>{$t.toolbar.exportTxt}</button>
+  <button class="btn btn--ghost" on:click={doExportCsv} disabled={$results.length === 0}>{$t.common.exportCsv}</button>
+  <button class="btn btn--ghost" on:click={() => schemaDialogOpen.set(true)}>{$t.toolbar.schemas} {$schemaCounts.total ? `(${$schemaCounts.present}/${$schemaCounts.total})` : ""}</button>
   {#if $progress.running}
-    <button class="btn btn--ghost" on:click={cancelValidation}>Cancel</button>
+    <button class="btn btn--ghost" on:click={cancelValidation}>{$t.common.cancel}</button>
   {:else}
-    <span class="hint">or drag &amp; drop files here</span>
+    <span class="hint">{$t.toolbar.dragHint}</span>
   {/if}
   <div class="right">
     <Menu />
-    <button class="btn btn--ghost" on:click={toggleTheme} title="Toggle theme" aria-label="Toggle theme">◐</button>
+    <button class="btn btn--ghost" on:click={toggleTheme} title={$t.toolbar.toggleTheme} aria-label={$t.toolbar.toggleTheme}>◐</button>
   </div>
 </header>
 

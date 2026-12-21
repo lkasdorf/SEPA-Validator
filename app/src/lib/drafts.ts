@@ -2,6 +2,7 @@ import { writable, derived, get } from "svelte/store";
 import { ask } from "@tauri-apps/plugin-dialog";
 import type { EditorState, Text } from "@codemirror/state";
 import { selectedResult } from "./stores";
+import { t } from "./i18n";
 import type { ValidationResult } from "./types";
 
 /** Unsaved edits of one file in the XML viewer. */
@@ -58,12 +59,17 @@ export function clearDrafts(): void {
   drafts.set({});
 }
 
-/** Ask before unsaved edits are lost; true when there are none or the user agrees. */
-export async function confirmDiscardDrafts(action: string): Promise<boolean> {
+/** Ask before unsaved edits are lost; true when there are none or the user
+ *  agrees. `before` is what would discard them: closing the app or another
+ *  validation run. */
+export async function confirmDiscardDrafts(before: "close" | "validate"): Promise<boolean> {
   const n = Object.keys(get(drafts)).length;
   if (n === 0) return true;
-  return ask(
-    `${n === 1 ? "1 file has" : `${n} files have`} unsaved edits. ${action} anyway and discard them?`,
-    { title: "Unsaved edits", kind: "warning", okLabel: "Discard edits", cancelLabel: "Cancel" }
-  );
+  const m = get(t);
+  return ask(before === "close" ? m.drafts.confirmClose(n) : m.drafts.confirmValidate(n), {
+    title: m.drafts.title,
+    kind: "warning",
+    okLabel: m.drafts.discard,
+    cancelLabel: m.common.cancel,
+  });
 }

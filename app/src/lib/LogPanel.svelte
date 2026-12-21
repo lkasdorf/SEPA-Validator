@@ -4,6 +4,7 @@
   import { statusLabel } from "./types";
   import { schemaLabel } from "./schemaLabel";
   import type { Message } from "./types";
+  import { t } from "./i18n";
 
   $: msgs = filterMsgs($selectedResult?.messages ?? [], $logFilter, $search);
 
@@ -24,34 +25,34 @@
 <div class="logpanel">
   <header>
     {#if $selectedResult}
-      <div class="status {$selectedResult.status}">{statusLabel($selectedResult)}</div>
+      <div class="status {$selectedResult.status}">{statusLabel($selectedResult, $t)}</div>
       {#if $selectedDraft}
         <div class="draft" role="note">
           {#if !$selectedDraft.result}
-            Unsaved edits: this log is for the file on disk. Click Validate to check the edited text.
+            {$t.log.draftNotValidated}
           {:else if $selectedDraft.stale}
-            Unsaved edit, changed since the last Validate: line numbers may be off. Validate again.
+            {$t.log.draftStale}
           {:else}
-            Unsaved edit: this log is for the edited text, not the file on disk.
+            {$t.log.draftValidated}
           {/if}
         </div>
       {/if}
       <div class="meta">
         {#if $selectedResult.schema}
-          Checked against <span class="mono">{$selectedResult.schema}</span>{#if schemaLabel($selectedResult.schema)}&ensp;·&ensp;{schemaLabel($selectedResult.schema)}{/if}
+          {$t.log.checkedAgainst} <span class="mono">{$selectedResult.schema}</span>{#if schemaLabel($selectedResult.schema, $t)}&ensp;·&ensp;{schemaLabel($selectedResult.schema, $t)}{/if}
         {:else}
-          No schema
+          {$t.log.noSchema}
         {/if}
       </div>
     {:else}
-      <div class="meta">Select a file to see its log.</div>
+      <div class="meta">{$t.log.selectFile}</div>
     {/if}
     <div class="controls">
-      <input placeholder="Search…" aria-label="Search messages" bind:value={$search} />
+      <input placeholder={$t.log.searchPlaceholder} aria-label={$t.log.searchLabel} bind:value={$search} />
       <div class="seg filters">
-        <button class:active={$logFilter === "errors"} on:click={() => logFilter.set("errors")}>Errors</button>
-        <button class:active={$logFilter === "warnings"} on:click={() => logFilter.set("warnings")}>Warnings</button>
-        <button class:active={$logFilter === "all"} on:click={() => logFilter.set("all")}>All</button>
+        <button class:active={$logFilter === "errors"} on:click={() => logFilter.set("errors")}>{$t.log.errors}</button>
+        <button class:active={$logFilter === "warnings"} on:click={() => logFilter.set("warnings")}>{$t.log.warnings}</button>
+        <button class:active={$logFilter === "all"} on:click={() => logFilter.set("all")}>{$t.log.all}</button>
       </div>
     </div>
   </header>
@@ -62,8 +63,8 @@
         <!-- svelte-ignore a11y_no_noninteractive_element_to_interactive_role -->
         <li class="{m.severity} clickable" on:click={() => click(m)}
             on:keydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); click(m); } }}
-            role="button" tabindex="0" title="Show line {m.line} in the XML">
-          <span class="badge">{m.severity === "error" ? "ERROR" : "WARN"}</span>
+            role="button" tabindex="0" title={$t.log.showLine(m.line)}>
+          <span class="badge">{m.severity === "error" ? $t.log.badgeError : $t.log.badgeWarning}</span>
           <span class="body">
             <span class="text">{m.text}</span>
             {#if m.hint}<span class="hint">{m.hint}</span>{/if}
@@ -72,7 +73,7 @@
         </li>
       {:else}
         <li class={m.severity}>
-          <span class="badge">{m.severity === "error" ? "ERROR" : "WARN"}</span>
+          <span class="badge">{m.severity === "error" ? $t.log.badgeError : $t.log.badgeWarning}</span>
           <span class="body">
             <span class="text">{m.text}</span>
             {#if m.hint}<span class="hint">{m.hint}</span>{/if}
@@ -83,9 +84,9 @@
     {#if $selectedResult && msgs.length === 0}
       <li class="none">
         {#if $selectedResult.messages.length === 0 && $selectedResult.status === "ok"}
-          No problems found: the file is valid against {$selectedResult.schema}.
+          {$t.log.noProblems($selectedResult.schema)}
         {:else}
-          No matches.
+          {$t.log.noMatches}
         {/if}
       </li>
     {/if}
