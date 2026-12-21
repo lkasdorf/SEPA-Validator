@@ -322,8 +322,6 @@ struct Rules {
     /// ISO 2019 versions: postal addresses need a town and country.
     iso2019: bool,
     out: Findings,
-    /// Findings that may repeat throughout a file, reported once each.
-    repeated: Vec<Repeated>,
     prefix_reported: bool,
     block: Block,
     tx: Option<Tx>,
@@ -347,7 +345,6 @@ impl Rules {
             kind,
             iso2019,
             out: Vec::new(),
-            repeated: Vec::new(),
             prefix_reported: false,
             block: Block::default(),
             tx: None,
@@ -364,60 +361,38 @@ impl Rules {
         }
     }
 
-    /// The findings, with each repeated one once and a count of the others.
-    fn finish(mut self) -> Findings {
-        for r in self.repeated {
-            let more = match r.more {
-                0 => String::new(),
-                n => format!("; {n} more in this file"),
-            };
-            let message = Message {
-                severity: r.severity,
-                text: format!("{} ({}{more}).", r.text, r.source),
-                line: Some(r.line),
-                column: None,
-                hint: Some(r.hint.into()),
-            };
-            self.out.push((r.group, message));
-        }
+    fn finish(self) -> Findings {
         self.out
     }
 
-    /// A DK rule error that may repeat: reported at its first line only.
+    /// A DK rule error that may repeat throughout a file: each one is reported
+    /// at its own line, so every place can be found and fixed.
     fn repeat(
         &mut self,
-        key: &'static str,
         group: Group,
         line: u32,
         text: impl FnOnce() -> String,
         hint: &'static str,
     ) {
-        self.repeat_as(key, group, (Severity::Error, "DK rules"), line, text, hint);
+        self.repeat_as(group, (Severity::Error, "DK rules"), line, text, hint);
     }
 
     fn repeat_as(
         &mut self,
-        key: &'static str,
         group: Group,
         (severity, source): (Severity, &'static str),
         line: u32,
         text: impl FnOnce() -> String,
         hint: &'static str,
     ) {
-        if let Some(r) = self.repeated.iter_mut().find(|r| r.key == key) {
-            r.more += 1;
-            return;
-        }
-        self.repeated.push(Repeated {
-            key,
-            group,
+        let message = Message {
             severity,
-            source,
-            line,
-            text: text(),
-            hint,
-            more: 0,
-        });
+            text: format!("{} ({source}).", text()),
+            line: Some(line),
+            column: None,
+            hint: Some(hint.into()),
+        };
+        self.out.push((group, message));
     }
 
     /// An element starts; returns its local name.
@@ -446,7 +421,6 @@ impl Rules {
                 .and_then(|a| a.unescape_value().ok().map(|v| v.trim().to_string()));
             if let Some(ccy) = ccy.filter(|c| c != "EUR") {
                 self.repeat(
-                    "currency",
                     Group::AmountsNames,
                     line,
                     || format!("InstdAmt is in {ccy}; SEPA direct debits are in EUR"),
@@ -504,7 +478,6 @@ impl Rules {
             {
                 let account = stack[stack.len() - 2].clone();
                 self.repeat(
-                    "account-not-iban",
                     Group::AccountsParties,
                     line,
                     || format!("{account} is given as Othr; SEPA accounts must be an IBAN"),
@@ -518,7 +491,6 @@ impl Rules {
                     && ends_with(stack, &["CdtrAgt", "FinInstnId"]) =>
             {
                 self.repeat(
-                    "creditor-agent-other",
                     Group::AccountsParties,
                     line,
                     || {
@@ -551,7 +523,6 @@ impl Rules {
                 });
                 if let Some(agent) = agent {
                     self.repeat(
-                        "agent-detail",
                         Group::AccountsParties,
                         line,
                         || {
@@ -601,7 +572,6 @@ impl Rules {
         if self.structured.is_some() {
             if parent == Some("Strd") && name != "CdtrRefInf" {
                 self.repeat(
-                    "structured-branch",
                     Group::AddressesRemittance,
                     line,
                     || format!("Strd contains {name}; SEPA allows only CdtrRefInf there"),
@@ -666,7 +636,6 @@ impl Rules {
                 if let Some(s) = self.structured.take() {
                     if s.length > 140 {
                         self.repeat(
-                            "structured-length",
                             Group::AddressesRemittance,
                             s.line,
                             || {
@@ -695,7 +664,6 @@ impl Rules {
                 if let Some(bank) = self.bank.take().filter(|b| b.bic && b.other) {
                     let agent = bank.agent;
                     self.repeat(
-                        "agent-bic-and-other",
                         Group::AccountsParties,
                         bank.line,
                         || {
@@ -721,7 +689,6 @@ impl Rules {
         if p.others > 1 {
             let others = p.others;
             self.repeat(
-                "party-id-others",
                 Group::AccountsParties,
                 p.line,
                 || format!("{owner}/Id/{id} has {others} Othr; DK allows at most 1"),
@@ -737,21 +704,14 @@ impl Rules {
             found.push("Othr".into());
         }
         let found = found.join(" and ");
-        let (key, hint) = if p.private {
-            (
-                "private-id-choice",
-                "Identify a person either by date and place of birth (DtAndPlcOfBirth) or by \
-                 one Othr identification, not both.",
-            )
+        let hint = if p.private {
+            "Identify a person either by date and place of birth (DtAndPlcOfBirth) or by \
+             one Othr identification, not both."
         } else {
-            (
-                "organisation-id-choice",
-                "Identify an organisation by its BIC, its LEI or one Othr identification. Only \
-                 the debtor and ultimate debtor may combine them.",
-            )
+            "Identify an organisation by its BIC, its LEI or one Othr identification. Only \
+             the debtor and ultimate debtor may combine them."
         };
         self.repeat(
-            key,
             Group::AccountsParties,
             p.line,
             || format!("{owner}/Id/{id} has {found}; DK allows only one of them"),
@@ -763,7 +723,6 @@ impl Rules {
     fn remittance_finish(&mut self, r: Remittance) {
         if let Some(&line) = r.unstructured.get(1) {
             self.repeat(
-                "unstructured-twice",
                 Group::AddressesRemittance,
                 line,
                 || "RmtInf has more than one Ustrd".into(),
@@ -772,7 +731,6 @@ impl Rules {
         }
         if let Some(&line) = r.structured.get(1) {
             self.repeat(
-                "structured-twice",
                 Group::AddressesRemittance,
                 line,
                 || "RmtInf has more than one Strd".into(),
@@ -781,7 +739,6 @@ impl Rules {
         }
         if let (Some(_), Some(&line)) = (r.unstructured.first(), r.structured.first()) {
             self.repeat(
-                "unstructured-and-structured",
                 Group::AddressesRemittance,
                 line,
                 || "RmtInf has both Ustrd and Strd; SEPA allows one or the other".into(),
@@ -803,7 +760,6 @@ impl Rules {
         if let Some(missing) = missing {
             let owner = &a.owner;
             self.repeat(
-                "address-town-country",
                 Group::AddressesRemittance,
                 a.line,
                 || format!("{owner}/PstlAdr has no {missing}"),
@@ -815,7 +771,6 @@ impl Rules {
         if a.lines > 2 {
             let (owner, lines) = (&a.owner, a.lines);
             self.repeat(
-                "address-lines",
                 Group::AddressesRemittance,
                 a.line,
                 || format!("{owner}/PstlAdr has {lines} AdrLine; DK allows at most 2"),
@@ -892,7 +847,6 @@ impl Rules {
                 let length = value.chars().count();
                 if length > 70 {
                     self.repeat(
-                        "name-length",
                         Group::AmountsNames,
                         line,
                         || format!("{party}/Nm has {length} characters; DK allows at most 70"),
@@ -903,14 +857,12 @@ impl Rules {
             }
             (_, "InstdAmt") => match amount_problem(value) {
                 Some(Amount::Decimals) => self.repeat(
-                    "amount-decimals",
                     Group::AmountsNames,
                     line,
                     || format!("InstdAmt {value} has more than 2 decimal places"),
                     "SEPA amounts have at most 2 decimal places, e.g. 10.50.",
                 ),
                 Some(Amount::Range) => self.repeat(
-                    "amount-range",
                     Group::AmountsNames,
                     line,
                     || format!("InstdAmt {value} is outside 0.01 to 999999999.99"),
@@ -923,7 +875,6 @@ impl Rules {
                     && !(element == "Cd" && value == "SCOR") =>
             {
                 self.repeat(
-                    "reference-type",
                     Group::AddressesRemittance,
                     line,
                     || {
@@ -939,7 +890,6 @@ impl Rules {
                     && !rf_reference_is_valid(value) =>
             {
                 self.repeat_as(
-                    "rf-reference",
                     Group::AddressesRemittance,
                     (Severity::Warning, "ISO 11649"),
                     line,
@@ -952,7 +902,6 @@ impl Rules {
                 if matches!(amount_problem(value), Some(Amount::Decimals)) =>
             {
                 self.repeat(
-                    "control-sum-decimals",
                     Group::AmountsNames,
                     line,
                     || format!("CtrlSum {value} has more than 2 decimal places"),
@@ -965,7 +914,6 @@ impl Rules {
             (Some("Othr"), "Id") if value != "NOTPROVIDED" && self.is_agent_other(stack) => {
                 let agent = stack[stack.len() - 4].clone();
                 self.repeat(
-                    "agent-not-provided",
                     Group::AccountsParties,
                     line,
                     || {
@@ -992,7 +940,6 @@ impl Rules {
             }
             (Some("SchmeNm"), "Prtry") if is_creditor_scheme_name(stack) && value != "SEPA" => {
                 self.repeat(
-                    "scheme-name",
                     Group::Creditor,
                     line,
                     || format!("Creditor identifier scheme '{value}' must be SEPA"),
@@ -1001,7 +948,6 @@ impl Rules {
             }
             (_, "ChrgBr") if self.kind == Kind::DirectDebit && value != "SLEV" => {
                 self.repeat(
-                    "charge-bearer",
                     Group::PaymentType,
                     line,
                     || {
@@ -1026,17 +972,12 @@ impl Rules {
     /// DK Anlage 3: "Nur die Codes der externen ISO 20022-Code-Liste sind
     /// zulässig." A warning, because ISO adds codes to the list over time.
     fn scheme_code(&mut self, value: &str, person: bool, line: u32) {
-        let (key, party, hint) = if person {
-            ("person-scheme-code", "a person", PERSON_CODES_HINT)
+        let (party, hint) = if person {
+            ("a person", PERSON_CODES_HINT)
         } else {
-            (
-                "organisation-scheme-code",
-                "an organisation",
-                ORGANISATION_CODES_HINT,
-            )
+            ("an organisation", ORGANISATION_CODES_HINT)
         };
         self.repeat_as(
-            key,
             Group::AccountsParties,
             (Severity::Warning, "ISO external code list"),
             line,
@@ -1285,32 +1226,27 @@ fn creditor_id_is_valid(ci: &str) -> bool {
     !national.is_empty() && iban_is_valid(&format!("{}{national}", &ci[..4]))
 }
 
-/// The first offending transaction of a payment block, and how many followed.
+/// The offending transactions of a payment block, each reported at its line.
 #[derive(Default)]
 struct Tally {
-    first: Option<u32>,
-    more: u32,
+    lines: Vec<u32>,
 }
 
 impl Tally {
     fn add(&mut self, line: u32) {
-        if self.first.is_none() {
-            self.first = Some(line);
-        } else {
-            self.more += 1;
-        }
+        self.lines.push(line);
     }
 
     fn report(self, out: &mut Findings, text: &str, hint: &str) {
-        let Some(line) = self.first else {
-            return;
-        };
-        let text = match self.more {
-            0 => format!("{text} (DK rules)."),
-            1 => format!("{text} (DK rules; 1 more transaction in this payment block too)."),
-            n => format!("{text} (DK rules; {n} more transactions in this payment block too)."),
-        };
-        error(out, Group::PaymentType, line, text, hint);
+        for line in self.lines {
+            error(
+                out,
+                Group::PaymentType,
+                line,
+                format!("{text} (DK rules)."),
+                hint,
+            );
+        }
     }
 }
 
@@ -1384,18 +1320,6 @@ struct Tx {
     debtor_iban: Option<String>,
     ultimate: Option<u32>,
     charge_bearer: Option<u32>,
-}
-
-/// A finding reported once per file, with how often it repeated.
-struct Repeated {
-    key: &'static str,
-    group: Group,
-    severity: Severity,
-    source: &'static str,
-    line: u32,
-    text: String,
-    hint: &'static str,
-    more: u32,
 }
 
 /// One <RmtInf>: the lines of its Ustrd and Strd elements.
@@ -1686,6 +1610,18 @@ mod tests {
         assert!(out[0].text.contains(needle), "{}", out[0].text);
     }
 
+    /// One finding per line in `lines`, each containing `needle`.
+    fn assert_each(xml: &str, lines: &[u32], needle: &str) {
+        let out = errors(xml);
+        let found: Vec<Option<u32>> = out.iter().map(|m| m.line).collect();
+        let expected: Vec<Option<u32>> = lines.iter().copied().map(Some).collect();
+        assert_eq!(found, expected, "{out:?}");
+        for m in &out {
+            assert!(m.text.contains(needle), "{}", m.text);
+            assert!(!m.text.contains("more"), "{}", m.text);
+        }
+    }
+
     #[test]
     fn files_that_follow_the_rules_have_no_findings() {
         assert_eq!(check(DD), vec![]);
@@ -1789,9 +1725,16 @@ mod tests {
             last_line_of(&xml, "<PmtTpInf>"),
             "both in PmtInf and in the transaction",
         );
-        // Neither: at the transaction, once per block.
+        // Neither: at each transaction.
         let xml = two_transactions(&DD.replace(DD_TYPE, ""));
-        assert_one(&xml, line_of(&xml, "<DrctDbtTxInf>"), "1 more transaction");
+        assert_each(
+            &xml,
+            &[
+                line_of(&xml, "<DrctDbtTxInf>"),
+                last_line_of(&xml, "<DrctDbtTxInf>"),
+            ],
+            "PmtTpInf is missing",
+        );
         // Credit transfers may leave it out, but not give it twice.
         let ct_type = "      <PmtTpInf>\n        <SvcLvl>\n          <Cd>SEPA</Cd>\n        </SvcLvl>\n      </PmtTpInf>\n";
         assert_eq!(check(&CT.replace(ct_type, "")), vec![]);
@@ -1899,9 +1842,13 @@ mod tests {
         assert_eq!(check(&CT.replace(CREDITOR_NAME, &name(70))), vec![]);
         let xml = CT.replace(CREDITOR_NAME, &name(71));
         assert_one(&xml, line_of(&xml, "<Nm>"), "Cdtr/Nm has 71 characters");
-        // Repeated: once, with a count.
+        // Repeated: each at its own line.
         let xml = duplicate(&xml, "      <CdtTrfTxInf>", |t| t.replace("E2E-1", "E2E-2"));
-        assert_one(&xml, line_of(&xml, "<Nm>"), "1 more in this file");
+        assert_each(
+            &xml,
+            &[line_of(&xml, "<Nm>A"), last_line_of(&xml, "<Nm>A")],
+            "Cdtr/Nm has 71 characters",
+        );
         // Only party names count: a bank's name is not allowed at all.
         let agent = "        <CdtrAgt>\n          <FinInstnId>\n            <Nm>".to_string()
             + &"B".repeat(100)
@@ -2198,16 +2145,13 @@ mod tests {
             let text = format!("CdtrAgt/FinInstnId contains {extra}");
             assert_one(&xml, line_of(&xml, &format!("<{extra}>")), &text);
         }
-        // Several of them in a file are one finding.
+        // Several of them in a file: each at its own line.
         let details = format!("{BIC}{}{}", bank_detail("Nm"), bank_detail("PstlAdr"));
         let xml = DD.replace(BIC, &details);
-        let out = errors(&xml);
-        assert_eq!(out.len(), 1, "{out:?}");
-        assert_eq!(out[0].line, Some(line_of(&xml, "<Nm>Commerzbank")));
-        assert!(
-            out[0].text.contains("1 more in this file"),
-            "{}",
-            out[0].text
+        assert_each(
+            &xml,
+            &[line_of(&xml, "<Nm>Commerzbank"), line_of(&xml, "<PstlAdr>")],
+            "DbtrAgt/FinInstnId contains",
         );
         assert_eq!(check_without(&xml, &[Group::AccountsParties]), vec![]);
         // The old bank in a mandate amendment follows the same rule.
