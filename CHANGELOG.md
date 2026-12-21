@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-21
+
 ### Changed
 - **Every finding is listed at its own line.** Errors and warnings that occur more than once are no longer combined into one message with "N more in this file" or "N more transactions in this payment block too". This covers the DK rules (e.g. names over 70 characters, amounts, addresses, remittance information, PmtTpInf/CdtrSchmeId on both or neither level) and past execution or collection dates per payment block. A file with many findings now has a correspondingly long log; the Errors/Warnings filter and the search help to narrow it down.
 - **Every wrong mandate signature date is its own warning.** Until now a file got one signature date warning plus "N more in this file", so the other wrong dates (e.g. `9999-12-31` next to `0226-12-15`) and their lines stayed hidden. Now each `DtOfSgntr` that is in the future, after the collection date or before 1960 is listed with its line.
@@ -223,7 +225,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial release: native Windows GUI SEPA XML Validator (PowerShell/WinForms) with full XSD validation, drag & drop, file/folder selection, batch validation, and TXT export.
 - Bash CLI scripts for validation, batch validation, and renaming XML files by date/company/schema.
 
-[Unreleased]: https://github.com/lkasdorf/SEPA-Validator/compare/v2.11.0...HEAD
+[Unreleased]: https://github.com/lkasdorf/SEPA-Validator/compare/v2.12.0...HEAD
+[2.12.0]: https://github.com/lkasdorf/SEPA-Validator/compare/v2.11.0...v2.12.0
 [2.11.0]: https://github.com/lkasdorf/SEPA-Validator/compare/v2.10.0...v2.11.0
 [2.10.0]: https://github.com/lkasdorf/SEPA-Validator/compare/v2.9.1...v2.10.0
 [2.9.1]: https://github.com/lkasdorf/SEPA-Validator/compare/v2.9.0...v2.9.1
