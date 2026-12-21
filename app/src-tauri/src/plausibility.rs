@@ -1,8 +1,8 @@
 //! Plausibility checks the XSD can't express, reported as warnings with the
 //! line in the formatted text: control values (NbOfTxs/CtrlSum) against the
 //! actual transactions, IBAN check digits, past execution dates, duplicate
-//! EndToEndIds and mandate signature dates after the collection date or in the
-//! future. `check` also runs the statement checks (`statements`) and the DK
+//! EndToEndIds and mandate signature dates after the collection date, in the
+//! future or implausibly old (before 1960). `check` also runs the statement checks (`statements`) and the DK
 //! usage rules (`rules`, reported as errors).
 
 use std::collections::HashMap;
@@ -337,15 +337,23 @@ impl Checker<'_> {
         }
     }
 
-    /// A mandate can't be signed after the direct debit is collected, or in
-    /// the future: the date is probably a typo.
+    /// A mandate can't be signed after the direct debit is collected, in the
+    /// future, or before direct debits existed: the date is probably a typo.
     fn signature_date(&mut self, value: &str, line: u32) {
+        const BEFORE_COLLECTION: &str = "DtOfSgntr is the day the debtor signed the mandate, \
+             so it lies before the collection. Check the date against the mandate.";
         let Some(date) = iso_date(value) else { return };
-        let problem = match self.collection.as_deref() {
-            _ if date > self.today => "is in the future".to_string(),
-            Some(collection) if date > collection => {
-                format!("is after the collection date {collection}")
-            }
+        let (problem, hint) = match self.collection.as_deref() {
+            _ if date > self.today => ("is in the future".to_string(), BEFORE_COLLECTION),
+            _ if date < OLDEST_MANDATE => (
+                "is implausibly old".to_string(),
+                "Direct debit mandates did not exist before the 1960s, so the year is \
+                 probably a typo (e.g. 0226 for 2026). Check the date against the mandate.",
+            ),
+            Some(collection) if date > collection => (
+                format!("is after the collection date {collection}"),
+                BEFORE_COLLECTION,
+            ),
             _ => return,
         };
         if let Some((_, more)) = self.signatures.as_mut() {
@@ -356,8 +364,7 @@ impl Checker<'_> {
         self.out.push(warning(
             format!("Mandate signature date {date} {problem}."),
             line,
-            "DtOfSgntr is the day the debtor signed the mandate, so it lies before the \
-             collection. Check the date against the mandate.",
+            hint,
         ));
     }
 
@@ -401,6 +408,11 @@ impl Checker<'_> {
         self.out
     }
 }
+
+/// Signature dates before this are typos: direct debits (the German
+/// Lastschriftabkommen, the UK Direct Debit) only started in the mid-1960s, and
+/// migrated pre-SEPA mandates keep their original date, so it can't be later.
+const OLDEST_MANDATE: &str = "1960-01-01";
 
 /// The `YYYY-MM-DD` at the start of a date or date-time, if it has that form.
 fn iso_date(value: &str) -> Option<&str> {
@@ -668,6 +680,25 @@ mod tests {
             out[0].text,
             "Mandate signature date 2026-10-10 is in the future."
         );
+    }
+
+    #[test]
+    fn an_implausibly_old_signature_date_is_reported() {
+        // Migrated pre-SEPA mandates keep their old date.
+        let ok = pain008("2026-12-22", &["1960-01-01", "1987-04-30"]);
+        assert_eq!(signature_warnings(&ok), vec![]);
+        let xml = pain008("2026-12-22", &["0226-12-15"]);
+        let out = signature_warnings(&xml);
+        assert_eq!(out.len(), 1, "{out:?}");
+        assert_eq!(out[0].severity, Severity::Warning);
+        assert_eq!(out[0].line, Some(line_of(&xml, "<DtOfSgntr>")));
+        assert_eq!(
+            out[0].text,
+            "Mandate signature date 0226-12-15 is implausibly old."
+        );
+        assert!(out[0].hint.as_deref().unwrap().contains("1960s"));
+        let out = signature_warnings(&pain008("2026-12-22", &["1959-12-31"]));
+        assert_eq!(out.len(), 1, "{out:?}");
     }
 
     #[test]
