@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { en } from "./i18n/en";
+import { de } from "./i18n/de";
 import { sumAmounts } from "./amounts";
 import { sortIndices } from "./transactionSort";
 import { transactionsCsv } from "./transactionsCsv";
 import { filterIndices, searchIndex } from "./transactionFilter";
-import { balanceLabel, kindLabel } from "./statementLabels";
+import { balanceLabel, detailLabel, detailValue, kindLabel } from "./statementLabels";
 import { isStatement, signedAmount, type PaymentSummary, type RemittanceEntry } from "./types";
 
 const entry = (amount: string, creditDebit: "CRDT" | "DBIT", o: Partial<RemittanceEntry> = {}): RemittanceEntry => ({
@@ -27,7 +29,7 @@ describe("statement entries", () => {
   });
 
   it("export a booking date column and signed amounts", () => {
-    const csv = transactionsCsv([entry("30.50", "DBIT", { name: "Shop" })], false);
+    const csv = transactionsCsv([entry("30.50", "DBIT", { name: "Shop" })], false, en);
     const [header, line] = csv.replace("﻿", "").trim().split("\n");
     expect(header).toBe("#;Booking date;Name;IBAN;Amount;Currency;GVC;GVC text;ISO code;Remittance info");
     expect(line).toBe('1;"2026-11-02";"Shop";"";"-30,50";"EUR";"";"";"";""');
@@ -35,7 +37,7 @@ describe("statement entries", () => {
 
   it("export and search GVC and ISO transaction codes", () => {
     const t = entry("12.00", "DBIT", { gvc: "105", gvcText: "SEPA Direct Debit (Einzelbuchung-Soll, Core)", isoTxCode: "PMNT-RDDT-ESDD" });
-    const line = transactionsCsv([t], false).replace("\ufeff", "").trim().split("\n")[1];
+    const line = transactionsCsv([t], false, en).replace("\ufeff", "").trim().split("\n")[1];
     expect(line).toBe('1;"2026-11-02";"";"";"-12,00";"EUR";"105";"SEPA Direct Debit (Einzelbuchung-Soll, Core)";"PMNT-RDDT-ESDD";""');
     const index = searchIndex([t, entry("1.00", "CRDT", { gvc: "166" })]);
     expect(filterIndices(index, "105")).toEqual([0]);
@@ -44,7 +46,7 @@ describe("statement entries", () => {
   });
 
   it("payment files keep their CSV layout", () => {
-    const csv = transactionsCsv([{ ...entry("5.00", "CRDT"), creditDebit: null, bookingDate: null }], false);
+    const csv = transactionsCsv([{ ...entry("5.00", "CRDT"), creditDebit: null, bookingDate: null }], false, en);
     expect(csv.replace("﻿", "").split("\n")[0]).toBe("#;Name;IBAN;Amount;Currency;Remittance info");
   });
 });
@@ -61,9 +63,20 @@ describe("isStatement", () => {
 
 describe("statement labels", () => {
   it("name kinds and balance codes", () => {
-    expect(kindLabel("Stmt")).toBe("Statement");
-    expect(balanceLabel("CLBD")).toBe("Closing booked");
-    expect(balanceLabel("XXXX")).toBe("XXXX");
-    expect(balanceLabel(null)).toBe("");
+    expect(kindLabel("Stmt", en)).toBe("Statement");
+    expect(balanceLabel("CLBD", en)).toBe("Closing booked");
+    expect(balanceLabel("XXXX", en)).toBe("XXXX");
+    expect(balanceLabel(null, en)).toBe("");
+    expect(kindLabel("Stmt", de)).toBe("Kontoauszug");
+    expect(balanceLabel("CLBD", de)).toBe("Schlusssaldo (gebucht)");
+    expect(balanceLabel("constructor", de)).toBe("constructor");
+  });
+
+  it("translate entry detail labels, but not their data", () => {
+    expect(detailLabel("Value date", en)).toBe("Value date");
+    expect(detailLabel("Value date", de)).toBe("Wertstellung");
+    expect(detailLabel("TxId", de)).toBe("TxId");
+    expect(detailValue("Reversal", "yes", de)).toBe("ja");
+    expect(detailValue("Posting text", "yes", de)).toBe("yes");
   });
 });

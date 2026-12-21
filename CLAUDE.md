@@ -42,6 +42,7 @@ Prerequisites: `bash`, `xmllint` (always run with `--nonet`), `rg` (ripgrep, for
 Tauri v2 backend (Rust, `src-tauri/`) + Svelte 5/TypeScript/Vite frontend (`src/`).
 
 - **Backend modules** (`src-tauri/src/`):
+  - `i18n`: the language of backend texts (see Languages below).
   - `model`: serde DTOs `ValidationResult`/`Status`/`Message` (with an optional `hint`).
   - `schema`: namespace→XSD filename map plus `VARIANTS` (Swiss SPS, DK foreign AXZ, DK urgent euro CCU) for schemas that share the pain.001.001.09 namespace, picked via `resolve(ns, variant)`.
   - `formatting`: the meaning-preserving pretty-printer used for both the viewer and validation, so line numbers match. Leaf text stays verbatim; it rejects DOCTYPE, unclosed elements and non-UTF-8.
@@ -70,6 +71,10 @@ Tauri v2 backend (Rust, `src-tauri/`) + Svelte 5/TypeScript/Vite frontend (`src/
     - Editing: `validate_edited` (validates the viewer's text in memory and returns it re-indented, so lines match) and `save_edited` (writes `NAME_editN.xml` next to the original with `create_new`, then validates it). Frontend: `lib/drafts.ts` (per-file unsaved edits) and `lib/editing.ts` (Validate/Save copy/Discard).
     - Schemas: `schema_status`, `import_schemas` (ZIP: safe names, 10 MB cap), `open_schema_dir`.
     - Links: `open_url` (https allowlist).
+- **Languages (German/English)**: every text the user sees exists in both languages.
+  - Frontend: `lib/i18n/` with the catalogs `en.ts` (defines the `Messages` type) and `de.ts` (must have the same shape; `i18n.test.ts` checks completeness). Stores: `languageSetting` (`auto`/`en`/`de`, localStorage), `lang` (`auto` follows `navigator.languages`, English if neither fits) and `t`. Components use `$t.section.key`, modules `get(t)`; helpers called from templates take the messages as a parameter (`statusLabel(r, $t)`) so they follow a switch. A new text goes into both catalogs, never hard-coded into a component. The picker is in `SettingsDialog.svelte`.
+  - Backend: `i18n` (`Lang`, a thread-local language set by `i18n::scope(lang)`, `t(en, de)` and `tr!("en {x}", "de {x}", args)`). `api.ts` passes `lang` to every command that produces text; the command sets the scope on the thread that builds the texts (inside `spawn_blocking`, never across an `.await`). New messages, hints and error texts use `t`/`tr!`. Raw libxml2 messages and the content of generated statements stay English.
+  - Log messages keep the language of their run; after a switch the settings dialog offers to validate again.
 - **Live streaming**: `start_validation` runs on a worker thread (libxml types are not `Send`) and streams `ValidationEvent`s (started/result/finished) over a `tauri::ipc::Channel`. The frontend (`lib/validation.ts`) ignores events from superseded runs. The viewer and summary loads use request tokens (`lib/latest.ts`).
 - **Security**: strict CSP in `tauri.conf.json`. Style-src nonces are disabled so CodeMirror's inline styles work.
 - **Native build deps** (one-time, documented in `app/README.md`):

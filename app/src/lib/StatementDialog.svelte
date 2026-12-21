@@ -5,6 +5,7 @@
   import { STATEMENT_XSD, canGenerate, normalizeOpening, previewLine, statementSchemaMissing } from "./statementGen";
   import { appendValidation } from "./validation";
   import type { StatementPreview } from "./types";
+  import { t } from "./i18n";
 
   // The file the dialog was opened for; a later selection change doesn't retarget it.
   const source = $selectedResult?.path ?? "";
@@ -55,37 +56,37 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div class="overlay" on:click|self={close}>
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="Generate bank statement">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={$t.statementDialog.title}>
     <header>
-      <strong>Generate bank statement</strong>
-      <button class="x" on:click={close} aria-label="Close">✕</button>
+      <strong>{$t.statementDialog.title}</strong>
+      <button class="x" on:click={close} aria-label={$t.common.close}>✕</button>
     </header>
-    <p class="hint">A camt.053 statement for <span class="mono">{sourceName}</span>, as if the bank had booked it: one statement per account and booking day, each day's closing balance opening the next.</p>
+    <p class="hint">{$t.statementDialog.introBefore}<span class="mono">{sourceName}</span>{$t.statementDialog.introAfter}</p>
     {#if preview === null && !error}
-      <p class="line">Reading the file…</p>
+      <p class="line">{$t.statementDialog.reading}</p>
     {:else if preview && preview.problems.length > 0}
-      <p class="line">This file can't be booked:</p>
+      <p class="line">{$t.statementDialog.cannotBook}</p>
       <ul class="problems">
         {#each preview.problems as p}<li>{p}</li>{/each}
       </ul>
     {:else if preview}
-      <p class="line">{previewLine(preview)}</p>
+      <p class="line">{previewLine(preview, $t)}</p>
     {/if}
     <label class="field">
-      <span>Opening balance</span>
+      <span>{$t.statementDialog.openingBalance}</span>
       <!-- svelte-ignore a11y_autofocus -->
       <input class="mono" type="text" inputmode="decimal" bind:value={opening} autofocus
              on:keydown={(e) => { if (e.key === "Enter") generate(); }} />
       <span>EUR</span>
     </label>
-    {#if normalized === null}<p class="err">Enter an amount like 10000.00</p>{/if}
-    <p class="hint">Saved next to the source file. All bank data in the statement is synthetic.</p>
-    {#if schemaMissing}<p class="warn">{STATEMENT_XSD} isn't imported yet, so the new statements will show "schema missing". Import it via Schemas… to validate them.</p>{/if}
-    {#if $progress.running && !busy}<p class="hint">A validation is running; Generate is available when it has finished.</p>{/if}
+    {#if normalized === null}<p class="err">{$t.statementDialog.enterAmount}</p>{/if}
+    <p class="hint">{$t.statementDialog.savedNextTo}</p>
+    {#if schemaMissing}<p class="warn">{$t.statementDialog.schemaMissing(STATEMENT_XSD)}</p>{/if}
+    {#if $progress.running && !busy}<p class="hint">{$t.statementDialog.validationRunning}</p>{/if}
     {#if error}<p class="err">{error}</p>{/if}
     <footer>
-      <button class="btn btn--primary" on:click={generate} disabled={!allowed}>{busy ? "Generating…" : "Generate"}</button>
-      <button class="btn btn--ghost close" on:click={close}>Close</button>
+      <button class="btn btn--primary" on:click={generate} disabled={!allowed}>{busy ? $t.statementDialog.generating : $t.statementDialog.generate}</button>
+      <button class="btn btn--ghost close" on:click={close}>{$t.common.close}</button>
     </footer>
   </div>
 </div>

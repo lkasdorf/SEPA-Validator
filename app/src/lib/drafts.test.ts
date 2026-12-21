@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get } from "svelte/store";
 import type { ValidationResult } from "./types";
 
-const ask = vi.fn(() => Promise.resolve(true));
-vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: () => ask() }));
+const ask = vi.fn((_message: string, _options?: unknown) => Promise.resolve(true));
+vi.mock("@tauri-apps/plugin-dialog", () => ({ ask: (message: string, options?: unknown) => ask(message, options) }));
 
 const { drafts, setDirty, setDraftResult, shownResult, selectedDraft, clearDrafts, confirmDiscardDrafts, hasDrafts } =
   await import("./drafts");
@@ -48,11 +48,14 @@ describe("drafts", () => {
   });
 
   it("asks before discarding edits, and only when there are some", async () => {
-    expect(await confirmDiscardDrafts("Close")).toBe(true);
+    expect(await confirmDiscardDrafts("close")).toBe(true);
     expect(ask).not.toHaveBeenCalled();
     setDirty("a.xml", true);
     ask.mockResolvedValueOnce(false);
-    expect(await confirmDiscardDrafts("Close")).toBe(false);
+    expect(await confirmDiscardDrafts("close")).toBe(false);
     expect(ask).toHaveBeenCalledOnce();
+    expect(ask.mock.calls[0][0]).toBe("1 file has unsaved edits. Close the app anyway and discard them?");
+    await confirmDiscardDrafts("validate");
+    expect(ask.mock.calls[1][0]).toBe("1 file has unsaved edits. Validate other files anyway and discard them?");
   });
 });

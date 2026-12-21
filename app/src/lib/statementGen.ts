@@ -1,3 +1,4 @@
+import type { Messages } from "./i18n";
 import type { SchemaInfo, StatementPreview } from "./types";
 
 /** True for credit transfer (pain.001) and direct debit (pain.008) files, the
@@ -37,14 +38,10 @@ export function canGenerate(s: {
   return !s.busy && !s.validating && s.opening !== null && s.preview !== null && s.preview.problems.length === 0;
 }
 
-const plural =(n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** One line for the dialog: what Generate would write. */
-export function previewLine(p: StatementPreview): string {
-  const days = plural(p.days, "booking day", "booking days");
-  const txs = plural(p.transactions, "transaction", "transactions");
-  if (p.accounts > 1) {
-    return `${plural(p.statements, "statement", "statements")} for ${p.accounts} accounts over ${days}, ${txs}`;
-  }
+export function previewLine(p: StatementPreview, m: Messages): string {
+  const days = m.statementDialog.bookingDays(p.days);
+  const txs = m.statementDialog.transactions(p.transactions);
+  if (p.accounts > 1) return m.statementDialog.forAccounts(p.statements, p.accounts, days, txs);
   return `${days}, ${txs}`;
 }

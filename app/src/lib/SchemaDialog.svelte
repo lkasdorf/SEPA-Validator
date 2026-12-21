@@ -4,6 +4,7 @@
   import { schemaStatus, importSchemas, openSchemaDir, openUrl, gvcStatus } from "./api";
   import { schemaDialogOpen } from "./stores";
   import type { GvcInfo, SchemaInfo } from "./types";
+  import { t } from "./i18n";
 
   let rows: SchemaInfo[] = [];
   let gvc: GvcInfo | null = null;
@@ -17,7 +18,7 @@
       rows = await schemaStatus();
       gvc = await gvcStatus();
     } catch {
-      note = "Could not load status.";
+      note = $t.schemaDialog.statusFailed;
     }
   }
 
@@ -38,10 +39,10 @@
     note = "";
     try {
       const r = await importSchemas(paths);
-      note = `${r.imported} schema file(s) imported${r.gvcCodes ? `, GVC table with ${r.gvcCodes} codes` : ""}${r.skipped.length ? `, ${r.skipped.length} skipped` : ""}.`;
+      note = $t.schemaDialog.imported(r.imported, r.gvcCodes ?? 0, r.skipped.length);
       await refresh();
     } catch {
-      note = "Import failed.";
+      note = $t.schemaDialog.importFailed;
     }
     busy = false;
   }
@@ -54,7 +55,7 @@
     try {
       await openSchemaDir();
     } catch {
-      note = "Could not open folder.";
+      note = $t.schemaDialog.openFolderFailed;
     }
   }
 
@@ -65,28 +66,28 @@
     try {
       await openUrl(url);
     } catch {
-      note = "Could not open download page.";
+      note = $t.schemaDialog.downloadFailed;
     }
   }
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div class="overlay" on:click|self={close}>
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="Schemas">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={$t.schemaDialog.title}>
     <header>
-      <strong>Schemas</strong>
-      <button class="x" on:click={close} aria-label="Close">✕</button>
+      <strong>{$t.schemaDialog.title}</strong>
+      <button class="x" on:click={close} aria-label={$t.common.close}>✕</button>
     </header>
-    <p class="hint">The XSDs are not bundled. Download them from the official source (ebics.de for DK/GBIC, six-group.com for the Swiss Payment Standards, iso20022.org for the ISO schemas) and import them here as ZIP or XSD. pain.001.001.09 files are checked against the matching subset: Swiss (debtor IBAN CH/LI), DK foreign payment (AXZ: foreign currency, DEBT/CRED, NURG…), DK urgent euro transfer (CCU: URGP, SHAR) or else DK SEPA. If that guess fails but another DK subset accepts the file, that one is used. The log shows which XSD was used.</p>
+    <p class="hint">{$t.schemaDialog.hint}</p>
     <div class="tablewrap">
       <table>
-        <thead><tr><th>Namespace</th><th>File</th><th>Status</th></tr></thead>
+        <thead><tr><th>{$t.schemaDialog.namespace}</th><th>{$t.schemaDialog.file}</th><th>{$t.schemaDialog.status}</th></tr></thead>
         <tbody>
           {#each rows as r}
             <tr>
               <td class="ns mono">{r.namespace}</td>
               <td class="mono">{r.filename}</td>
-              <td class={r.present ? "ok" : "missing"}>{r.present ? "✓ present" : "✗ missing"}</td>
+              <td class={r.present ? "ok" : "missing"}>{r.present ? $t.schemaDialog.present : $t.schemaDialog.missing}</td>
             </tr>
           {/each}
         </tbody>
@@ -94,19 +95,19 @@
     </div>
     <p class="gvc">
       {#if gvc}
-        <span class="ok">✓</span> GVC texts: {gvc.codes} codes from <span class="mono">{gvc.source}</span>
+        <span class="ok">✓</span> {$t.schemaDialog.gvcPresent(gvc.codes)} <span class="mono">{gvc.source}</span>
       {:else}
-        <span class="missing">✗</span> GVC texts not imported: import the DK mapping table “Anhang 1 zu Anlage 3” (.xlsx or its ZIP from ebics.de) to see the name of each GVC in statements.
+        <span class="missing">✗</span> {$t.schemaDialog.gvcMissing}
       {/if}
     </p>
     {#if note}<p class="note">{note}</p>{/if}
     <footer>
-      <button class="btn btn--ghost" on:click={() => download(DOWNLOAD_URL_DE)}>Download DE…</button>
-      <button class="btn btn--ghost" on:click={() => download(DOWNLOAD_URL_CH)}>Download CH…</button>
-      <button class="btn btn--primary" on:click={importFiles} disabled={busy}>XSD/ZIP/XLSX files…</button>
-      <button class="btn btn--primary" on:click={importFolder} disabled={busy}>Folder…</button>
-      <button class="btn btn--ghost" on:click={openFolder}>Open folder</button>
-      <button class="btn btn--ghost close" on:click={close}>Close</button>
+      <button class="btn btn--ghost" on:click={() => download(DOWNLOAD_URL_DE)}>{$t.schemaDialog.downloadDe}</button>
+      <button class="btn btn--ghost" on:click={() => download(DOWNLOAD_URL_CH)}>{$t.schemaDialog.downloadCh}</button>
+      <button class="btn btn--primary" on:click={importFiles} disabled={busy}>{$t.schemaDialog.importFiles}</button>
+      <button class="btn btn--primary" on:click={importFolder} disabled={busy}>{$t.schemaDialog.importFolder}</button>
+      <button class="btn btn--ghost" on:click={openFolder}>{$t.schemaDialog.openFolder}</button>
+      <button class="btn btn--ghost close" on:click={close}>{$t.common.close}</button>
     </footer>
   </div>
 </div>

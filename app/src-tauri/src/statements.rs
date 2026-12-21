@@ -8,6 +8,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::reader::Reader;
 use serde::Serialize;
 
+use crate::i18n::{t, tr};
 use crate::model::Message;
 use crate::payments::{Detail, RemittanceEntry};
 use crate::plausibility::{warning, Amount, LineCounter};
@@ -463,8 +464,12 @@ fn totals(b: &Block) -> Totals {
     t
 }
 
-const SUMMARY_HINT: &str =
-    "The transaction summary should describe the entries of this statement; check whether entries are missing.";
+fn summary_hint() -> &'static str {
+    t(
+        "The transaction summary should describe the entries of this statement; check whether entries are missing.",
+        "Die Umsatzübersicht (TxsSummry) sollte die Buchungen dieses Auszugs beschreiben; prüfen, ob Buchungen fehlen.",
+    )
+}
 
 /// Plausibility warnings for camt.052/053/054 (none for other documents).
 pub fn check(xml: &str) -> Vec<Message> {
@@ -475,46 +480,82 @@ pub fn check(xml: &str) -> Vec<Message> {
     out
 }
 
+/// Which entries a summary element counts.
+#[derive(Clone, Copy)]
+enum Side {
+    All,
+    Credit,
+    Debit,
+}
+
+impl Side {
+    /// "3 credit entries".
+    fn count(self, n: u64) -> String {
+        let one = n == 1;
+        let (en, de) = match self {
+            Side::All if one => ("entry", "Buchung"),
+            Side::All => ("entries", "Buchungen"),
+            Side::Credit if one => ("credit entry", "Gutschrift"),
+            Side::Credit => ("credit entries", "Gutschriften"),
+            Side::Debit if one => ("debit entry", "Belastung"),
+            Side::Debit => ("debit entries", "Belastungen"),
+        };
+        format!("{n} {}", t(en, de))
+    }
+
+    /// "the credit amounts".
+    fn amounts(self) -> &'static str {
+        match self {
+            Side::All => t("the entry amounts", "die Beträge der Buchungen"),
+            Side::Credit => t("the credit amounts", "die Beträge der Gutschriften"),
+            Side::Debit => t("the debit amounts", "die Beträge der Belastungen"),
+        }
+    }
+}
+
 fn check_block(b: &Block, out: &mut Vec<Message>) {
     let t = totals(b);
-    let word = block_word(&b.kind);
+    let (this, of_this) = block_words(&b.kind);
     let s = &b.summary;
-    for (declared, actual, element, what) in [
-        (&s.nb, t.count, "TtlNtries", ""),
-        (&s.credit_nb, t.credit_count, "TtlCdtNtries", "credit "),
-        (&s.debit_nb, t.debit_count, "TtlDbtNtries", "debit "),
+    for (declared, actual, element, side) in [
+        (&s.nb, t.count, "TtlNtries", Side::All),
+        (&s.credit_nb, t.credit_count, "TtlCdtNtries", Side::Credit),
+        (&s.debit_nb, t.debit_count, "TtlDbtNtries", Side::Debit),
     ] {
         let Some(d) = declared else { continue };
         if d.value.parse::<u64>().ok() != Some(actual) {
-            let entries = if actual == 1 { "entry" } else { "entries" };
             out.push(warning(
-                format!(
-                    "{element}/NbOfNtries is {}, but this {word} has {actual} {what}{entries}.",
-                    d.value
+                tr!(
+                    "{element}/NbOfNtries is {}, but {this} has {}.",
+                    "{element}/NbOfNtries ist {}, aber {this} hat {}.",
+                    d.value,
+                    side.count(actual)
                 ),
                 d.line,
-                SUMMARY_HINT,
+                summary_hint(),
             ));
         }
     }
     if !t.known {
         return; // an entry without a readable amount: sums can't be compared
     }
-    for (declared, actual, element, what) in [
-        (&s.sum, t.sum, "TtlNtries", "entry"),
-        (&s.credit_sum, t.credit_sum, "TtlCdtNtries", "credit"),
-        (&s.debit_sum, t.debit_sum, "TtlDbtNtries", "debit"),
+    for (declared, actual, element, side) in [
+        (&s.sum, t.sum, "TtlNtries", Side::All),
+        (&s.credit_sum, t.credit_sum, "TtlCdtNtries", Side::Credit),
+        (&s.debit_sum, t.debit_sum, "TtlDbtNtries", Side::Debit),
     ] {
         let Some(d) = declared else { continue };
         if Amount::parse(&d.value).is_some_and(|v| v != actual) {
             out.push(warning(
-                format!(
-                    "{element}/Sum is {}, but the {what} amounts of this {word} add up to {}.",
+                tr!(
+                    "{element}/Sum is {}, but {} {of_this} add up to {}.",
+                    "{element}/Sum ist {}, aber {} {of_this} ergeben {}.",
                     d.value,
+                    side.amounts(),
                     actual.display()
                 ),
                 d.line,
-                SUMMARY_HINT,
+                summary_hint(),
             ));
         }
     }
@@ -527,14 +568,15 @@ fn check_block(b: &Block, out: &mut Vec<Message>) {
         let net = Amount(t.credit_sum.0 - t.debit_sum.0);
         if declared != net {
             out.push(warning(
-                format!(
-                    "TtlNetNtry is {} {}, but credits minus debits of this {word} are {}.",
+                tr!(
+                    "TtlNetNtry is {} {}, but credits minus debits {of_this} are {}.",
+                    "TtlNetNtry ist {} {}, aber Gutschriften minus Belastungen {of_this} ergeben {}.",
                     d.value,
                     if s.net_debit { "DBIT" } else { "CRDT" },
                     net.display_signed()
                 ),
                 d.line,
-                SUMMARY_HINT,
+                summary_hint(),
             ));
         }
     }
@@ -569,8 +611,9 @@ fn check_balances(b: &Block, t: &Totals, out: &mut Vec<Message>) {
     let expected = Amount(o.0 + t.booked_net.0);
     if expected != c {
         out.push(warning(
-            format!(
+            tr!(
                 "Closing balance CLBD is {}, but opening balance {} {} plus the booked entries ({}) gives {}.",
+                "Der Schlusssaldo CLBD ist {}, aber der Anfangssaldo {} {} plus die gebuchten Umsätze ({}) ergibt {}.",
                 c.display_signed(),
                 open.code.as_deref().unwrap_or("OPBD"),
                 o.display_signed(),
@@ -578,16 +621,29 @@ fn check_balances(b: &Block, t: &Totals, out: &mut Vec<Message>) {
                 expected.display_signed()
             ),
             at.line,
-            "A statement must add up: check whether entries are missing or the file was changed.",
+            crate::i18n::t(
+                "A statement must add up: check whether entries are missing or the file was changed.",
+                "Ein Auszug muss aufgehen: prüfen, ob Buchungen fehlen oder die Datei verändert wurde.",
+            ),
         ));
     }
 }
 
-fn block_word(kind: &str) -> &'static str {
+/// How the messages name a block: ("this statement", "of this statement").
+fn block_words(kind: &str) -> (&'static str, &'static str) {
     match kind {
-        "Rpt" => "report",
-        "Ntfctn" => "notification",
-        _ => "statement",
+        "Rpt" => (
+            t("this report", "diese Kontoinformation"),
+            t("of this report", "dieser Kontoinformation"),
+        ),
+        "Ntfctn" => (
+            t("this notification", "dieses Avis"),
+            t("of this notification", "dieses Avis"),
+        ),
+        _ => (
+            t("this statement", "dieser Kontoauszug"),
+            t("of this statement", "dieses Kontoauszugs"),
+        ),
     }
 }
 
@@ -966,5 +1022,25 @@ mod tests {
         let xml = camt053(("50.00", "DBIT"), ("50.00", "DBIT"), "", &[]);
         let (stmts, _) = summarize(&xml);
         assert_eq!(stmts[0].balances[0].amount.as_deref(), Some("-50.00"));
+    }
+
+    #[test]
+    fn warnings_are_written_in_the_chosen_language() {
+        let _german = crate::i18n::scope(crate::i18n::Lang::De);
+        let xml = camt053(
+            ("1000.00", "CRDT"),
+            ("1069.50", "CRDT"),
+            &summary("3", "130.00", ("69.50", "DBIT")),
+            TWO,
+        );
+        let texts: Vec<String> = check(&xml).into_iter().map(|m| m.text).collect();
+        assert_eq!(
+            texts,
+            vec![
+                "TtlNtries/NbOfNtries ist 3, aber dieser Kontoauszug hat 2 Buchungen.",
+                "TtlNtries/Sum ist 130.00, aber die Beträge der Buchungen dieses Kontoauszugs ergeben 130.50.",
+                "TtlNetNtry ist 69.50 DBIT, aber Gutschriften minus Belastungen dieses Kontoauszugs ergeben 69.50.",
+            ]
+        );
     }
 }

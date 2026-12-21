@@ -73,6 +73,7 @@ A native Windows application that validates one or many files at once and lets y
   - Party identification: one of BIC, `LEI` or `Othr` per organisation (the debtor may combine them), date and place of birth or one `Othr` per person. An unknown ISO scheme code is a warning.
   - The same `MsgId` in two files of one run is a warning, which says whether the files are copies.
 - **Settings.** Menu → **Settings…** switches groups of DK usage rules off (all are on by default), e.g. the address rules if your bank still accepts unstructured addresses.
+- **German and English.** The interface, the log messages and the exported reports are available in both languages. The app follows the display language of Windows; Menu → **Settings…** fixes it to Deutsch or English.
 - **Readable messages with hints.** For example: "Use a dot as the decimal separator, e.g. 1250.00." or "Required element <InitgPty> is missing in <GrpHdr>."
 - **Live log, click to the error.** Results stream in as files are validated. Click any error to jump to its line in a syntax-highlighted, pretty-printed XML viewer. Search with `Ctrl+F`, fold blocks, and **Cancel** a long run.
 - **Overview, Remittance and Transactions tabs.**
