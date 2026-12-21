@@ -3,6 +3,7 @@ import './app.css'
 import App from './App.svelte'
 import { get } from "svelte/store";
 import { theme } from "./lib/stores";
+import { lang } from "./lib/i18n";
 
 const app = mount(App, {
   target: document.getElementById('app')!,
@@ -17,3 +18,6 @@ function apply(t: "system" | "light" | "dark") {
 }
 theme.subscribe(apply);
 mq.addEventListener("change", () => apply(get(theme)));
+
+// Screen readers and hyphenation follow the interface language.
+lang.subscribe((l) => document.documentElement.setAttribute("lang", l));

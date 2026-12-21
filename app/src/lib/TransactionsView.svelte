@@ -9,6 +9,7 @@
   import { formatSums, sumAmounts } from "./amounts";
   import IbanCheckButton from "./IbanCheckButton.svelte";
   import EntryDetails from "./EntryDetails.svelte";
+  import { t } from "./i18n";
 
   // Statement entry whose details are open (index into rows).
   let detailIndex: number | null = null;
@@ -42,21 +43,21 @@
 
   $: columns = [
     { key: "index", label: "#" },
-    ...(stmt ? [{ key: "bookingDate", label: "Booking date" }] : []),
-    { key: "name", label: stmt ? "Counterparty" : "Name" },
+    ...(stmt ? [{ key: "bookingDate", label: $t.common.bookingDate }] : []),
+    { key: "name", label: stmt ? $t.common.counterparty : $t.common.name },
     { key: "iban", label: "IBAN" },
-    { key: "amount", label: "Amount", num: true },
+    { key: "amount", label: $t.common.amount, num: true },
     ...(stmt
       ? [
           { key: "gvc", label: "GVC" },
-          { key: "isoTxCode", label: "ISO code" },
+          { key: "isoTxCode", label: $t.common.isoCode },
         ]
       : []),
-    { key: "ustrd", label: "Remittance info" },
+    { key: "ustrd", label: $t.common.remittanceInfo },
     ...(dd
       ? [
-          { key: "mandateId", label: "Mandate ID" },
-          { key: "signatureDate", label: "Signature date" },
+          { key: "mandateId", label: $t.common.mandateId },
+          { key: "signatureDate", label: $t.common.signatureDate },
         ]
       : []),
   ] as { key: SortKey; label: string; num?: boolean }[];
@@ -108,34 +109,33 @@
 
 <div class="summary" style="--tx-toolbar-h: {toolbarHeight}px" bind:this={scroller} bind:clientHeight={viewHeight} on:scroll={() => (scrollTop = scroller?.scrollTop ?? 0)}>
   {#if !$selectedResult}
-    <p class="muted">No file selected.</p>
+    <p class="muted">{$t.common.noFileSelected}</p>
   {:else if ps.path !== $selectedResult.path}
-    <p class="muted">Loading…</p>
+    <p class="muted">{$t.common.loading}</p>
   {:else if ps.state === "error"}
-    <p class="muted">Could not read file as XML.</p>
+    <p class="muted">{$t.common.notXml}</p>
   {:else if ready}
     {#if rows.length === 0}
-      <p class="muted">No transactions in this file.</p>
+      <p class="muted">{$t.common.noTransactions}</p>
     {:else}
       <div class="tx-toolbar" bind:clientHeight={toolbarHeight}>
         <input
           class="search"
           type="search"
-          placeholder={dd ? "Search name, IBAN, remittance info, mandate ID" : "Search name, IBAN, remittance info"}
-          aria-label="Search transactions"
+          placeholder={dd ? $t.transactions.searchPlaceholderDd : $t.transactions.searchPlaceholder}
+          aria-label={$t.transactions.searchLabel}
           bind:value={query}
           on:input={toTop}
           on:keydown={onSearchKey}
         />
-        <button class="btn btn--primary" on:click={doExport} disabled={!order.length}>Export CSV</button>
+        <button class="btn btn--primary" on:click={doExport} disabled={!order.length}>{$t.common.exportCsv}</button>
         <span class="count">
-          {#if filtered}{order.length} of {rows.length}{:else}{rows.length}{/if}
-          {rows.length === 1 ? "transaction" : "transactions"}
+          {filtered ? $t.transactions.countFiltered(order.length, rows.length) : $t.transactions.count(rows.length)}
         </span>
         <span class="sum">
-          Sum: <strong class="mono">{formatSums(shown.sums)}</strong>
-          {#if filtered}<span class="count">of <span class="mono">{formatSums(total.sums)}</span></span>{/if}
-          {#if shown.skipped > 0}<span class="count">({shown.skipped} without valid amount)</span>{/if}
+          {$t.transactions.sum} <strong class="mono">{formatSums(shown.sums)}</strong>
+          {#if filtered}<span class="count">{$t.transactions.of} <span class="mono">{formatSums(total.sums)}</span></span>{/if}
+          {#if shown.skipped > 0}<span class="count">{$t.transactions.withoutAmount(shown.skipped)}</span>{/if}
         </span>
       </div>
       <table class:dd class:stmt>
@@ -148,7 +148,7 @@
             {#each columns as c (c.key)}
               {@const active = sortKey === c.key && !(c.key === "index" && sortDir === "asc")}
               <th class:num={c.num} aria-sort={sortKey === c.key ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
-                <button class="sort" class:active on:click={() => sortBy(c.key)} title="Sort by {c.label}">
+                <button class="sort" class:active on:click={() => sortBy(c.key)} title={$t.transactions.sortBy(c.label)}>
                   {c.label}<span class="arrow" aria-hidden="true">{active ? (sortDir === "asc" ? "▲" : "▼") : ""}</span>
                 </button>
               </th>
@@ -158,31 +158,31 @@
         <tbody>
           {#if range.start > 0}<tr class="spacer" style="height: {range.start * ROW}px"><td colspan={columns.length}></td></tr>{/if}
           {#each order.slice(range.start, range.end) as i (i)}
-            {@const t = rows[i]}
-            {@const rmt = t.ustrd?.replace(/\r?\n/g, " ")}
+            {@const tx = rows[i]}
+            {@const rmt = tx.ustrd?.replace(/\r?\n/g, " ")}
             <tr
               style="height: {ROW}px"
               class:clickable={stmt}
               on:click={() => { if (stmt) detailIndex = i; }}
               on:keydown={(e) => { if (stmt && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); detailIndex = i; } }}
               tabindex={stmt ? 0 : -1}
-              title={stmt ? "Show all details of this entry" : undefined}
+              title={stmt ? $t.entry.showDetails : undefined}
             >
               <td>{i + 1}</td>
-              {#if stmt}<td class="mono">{t.bookingDate ?? "—"}</td>{/if}
-              <td title={t.name ?? ""}>{t.name ?? "—"}</td>
-              <td class="mono">{t.iban ?? "—"}<IbanCheckButton iban={t.iban} /></td>
-              <td class="mono num">{t.amount != null ? `${signedAmount(t)} ${t.currency ?? ""}` : "—"}</td>
+              {#if stmt}<td class="mono">{tx.bookingDate ?? "—"}</td>{/if}
+              <td title={tx.name ?? ""}>{tx.name ?? "—"}</td>
+              <td class="mono">{tx.iban ?? "—"}<IbanCheckButton iban={tx.iban} /></td>
+              <td class="mono num">{tx.amount != null ? `${signedAmount(tx)} ${tx.currency ?? ""}` : "—"}</td>
               {#if stmt}
-                <td title={[t.gvc, t.gvcText, t.prtryTxCode && t.prtryTxCode !== t.gvc ? `(${t.prtryTxCode})` : ""].filter(Boolean).join(" ")}>
-                  <span class="mono">{t.gvc ?? t.prtryTxCode ?? "—"}</span>{#if t.gvcText}<span class="gvc-text"> {t.gvcText}</span>{/if}
+                <td title={[tx.gvc, tx.gvcText, tx.prtryTxCode && tx.prtryTxCode !== tx.gvc ? `(${tx.prtryTxCode})` : ""].filter(Boolean).join(" ")}>
+                  <span class="mono">{tx.gvc ?? tx.prtryTxCode ?? "—"}</span>{#if tx.gvcText}<span class="gvc-text"> {tx.gvcText}</span>{/if}
                 </td>
-                <td class="mono" title={t.isoTxCode ?? ""}>{t.isoTxCode ?? "—"}</td>
+                <td class="mono" title={tx.isoTxCode ?? ""}>{tx.isoTxCode ?? "—"}</td>
               {/if}
               <td title={rmt ?? ""} class:missing={rmt == null}>{rmt ?? "—"}</td>
               {#if dd}
-                <td class="mono" title={t.mandateId ?? ""}>{t.mandateId ?? "—"}</td>
-                <td class="mono">{t.signatureDate ?? "—"}</td>
+                <td class="mono" title={tx.mandateId ?? ""}>{tx.mandateId ?? "—"}</td>
+                <td class="mono">{tx.signatureDate ?? "—"}</td>
               {/if}
             </tr>
           {/each}
@@ -193,11 +193,11 @@
         <EntryDetails entry={rows[detailIndex]} position={detailIndex + 1} on:close={() => (detailIndex = null)} />
       {/if}
       {#if filtered && order.length === 0}
-        <p class="muted">No transactions match “{query.trim()}”.</p>
+        <p class="muted">{$t.transactions.noMatch(query.trim())}</p>
       {/if}
     {/if}
   {:else}
-    <p class="muted">Loading…</p>
+    <p class="muted">{$t.common.loading}</p>
   {/if}
 </div>
 

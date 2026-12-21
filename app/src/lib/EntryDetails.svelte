@@ -2,6 +2,8 @@
   import { createEventDispatcher, onMount } from "svelte";
   import { signedAmount, type RemittanceEntry } from "./types";
   import IbanCheckButton from "./IbanCheckButton.svelte";
+  import { detailLabel, detailValue } from "./statementLabels";
+  import { t } from "./i18n";
 
   export let entry: RemittanceEntry;
   /** 1-based position of the entry in the file. */
@@ -24,23 +26,23 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_static_element_interactions -->
 <div class="overlay" on:click|self={close}>
-  <div class="dialog" role="dialog" aria-modal="true" aria-label="Entry {position}">
+  <div class="dialog" role="dialog" aria-modal="true" aria-label={$t.entry.title(position)}>
     <header>
-      <strong>Entry {position}</strong>
-      <button class="x" bind:this={closeButton} on:click={close} aria-label="Close">✕</button>
+      <strong>{$t.entry.title(position)}</strong>
+      <button class="x" bind:this={closeButton} on:click={close} aria-label={$t.common.close}>✕</button>
     </header>
     <div class="content">
       <dl>
-        <dt>Booking date</dt><dd class="mono">{entry.bookingDate ?? "—"}</dd>
-        <dt>Amount</dt><dd class="mono" class:debit={entry.creditDebit === "DBIT"}>{amount}</dd>
-        <dt>Counterparty</dt><dd>{entry.name ?? "—"}</dd>
+        <dt>{$t.common.bookingDate}</dt><dd class="mono">{entry.bookingDate ?? "—"}</dd>
+        <dt>{$t.common.amount}</dt><dd class="mono" class:debit={entry.creditDebit === "DBIT"}>{amount}</dd>
+        <dt>{$t.common.counterparty}</dt><dd>{entry.name ?? "—"}</dd>
         <dt>IBAN</dt><dd class="mono">{entry.iban ?? "—"}<IbanCheckButton iban={entry.iban ?? null} /></dd>
         <dt>GVC</dt>
         <dd><span class="mono">{entry.gvc ?? "—"}{entry.prtryTxCode && entry.prtryTxCode !== entry.gvc ? ` (${entry.prtryTxCode})` : ""}</span>{#if entry.gvcText} · {entry.gvcText}{/if}</dd>
-        <dt>ISO code</dt><dd class="mono">{entry.isoTxCode ?? "—"}</dd>
-        <dt>Remittance info</dt><dd class="pre">{entry.ustrd ?? "—"}</dd>
+        <dt>{$t.common.isoCode}</dt><dd class="mono">{entry.isoTxCode ?? "—"}</dd>
+        <dt>{$t.common.remittanceInfo}</dt><dd class="pre">{entry.ustrd ?? "—"}</dd>
         {#each entry.details ?? [] as d}
-          <dt>{d.label}</dt><dd class="pre">{d.value}</dd>
+          <dt>{detailLabel(d.label, $t)}</dt><dd class="pre">{detailValue(d.label, d.value, $t)}</dd>
         {/each}
       </dl>
     </div>

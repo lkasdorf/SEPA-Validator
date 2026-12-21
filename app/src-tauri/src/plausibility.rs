@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 
+use crate::i18n::{t, tr};
 use crate::model::{Message, Severity};
 
 /// Run all checks on a (formatted) document. `today` is `YYYY-MM-DD`.
@@ -164,42 +165,58 @@ impl Totals {
     }
 
     fn compare(&self, scope: &str, out: &mut Vec<Message>) {
-        const HINT: &str =
-            "Banks usually reject a file whose control values don't match its transactions.";
+        let hint = t(
+            "Banks usually reject a file whose control values don't match its transactions.",
+            "Banken lehnen Dateien meist ab, deren Kontrollwerte nicht zu den Transaktionen passen.",
+        );
         let (contains, add_up) = if scope == "GrpHdr" {
-            ("the file contains", "the transaction amounts add up to")
+            (
+                t("the file contains", "die Datei enthält"),
+                t(
+                    "the transaction amounts add up to",
+                    "die Beträge der Transaktionen ergeben",
+                ),
+            )
         } else {
             (
-                "this payment block contains",
-                "the amounts in this payment block add up to",
+                t(
+                    "this payment block contains",
+                    "dieser Zahlungsblock enthält",
+                ),
+                t(
+                    "the amounts in this payment block add up to",
+                    "die Beträge in diesem Zahlungsblock ergeben",
+                ),
             )
         };
         if let Some((declared, line)) = &self.nb_of_txs {
             if declared.trim().parse::<u64>().ok() != Some(self.count) {
                 let txs = if self.count == 1 {
-                    "transaction"
+                    t("transaction", "Transaktion")
                 } else {
-                    "transactions"
+                    t("transactions", "Transaktionen")
                 };
                 out.push(warning(
-                    format!(
+                    tr!(
                         "{scope}/NbOfTxs is {declared}, but {contains} {} {txs}.",
+                        "{scope}/NbOfTxs ist {declared}, aber {contains} {} {txs}.",
                         self.count
                     ),
                     *line,
-                    HINT,
+                    hint,
                 ));
             }
         }
         if let Some((declared, line)) = &self.ctrl_sum {
             if self.sum_known && Amount::parse(declared).is_some_and(|d| d != self.sum) {
                 out.push(warning(
-                    format!(
+                    tr!(
                         "{scope}/CtrlSum is {declared}, but {add_up} {}.",
+                        "{scope}/CtrlSum ist {declared}, aber {add_up} {}.",
                         self.sum.display()
                     ),
                     *line,
-                    HINT,
+                    hint,
                 ));
             }
         }
@@ -279,9 +296,16 @@ impl Checker<'_> {
         let (parent, element) = (parent.as_str(), element.as_str());
         if element == "IBAN" && !iban_is_valid(value) {
             self.out.push(warning(
-                "IBAN check digits are wrong (mod-97 check failed); probably a typo.".into(),
+                t(
+                    "IBAN check digits are wrong (mod-97 check failed); probably a typo.",
+                    "Die IBAN-Prüfziffern sind falsch (Mod-97-Prüfung fehlgeschlagen); vermutlich ein Tippfehler.",
+                )
+                .into(),
                 line,
-                "Compare the IBAN with the account holder's details.",
+                t(
+                    "Compare the IBAN with the account holder's details.",
+                    "Die IBAN mit den Angaben des Kontoinhabers vergleichen.",
+                ),
             ));
         }
         if self.kind == Kind::Other {
@@ -305,11 +329,11 @@ impl Checker<'_> {
             }
             ("PmtId", "EndToEndId") => self.end_to_end_id(value.trim(), line),
             ("PmtInf", "ReqdExctnDt") | ("ReqdExctnDt", "Dt" | "DtTm") => {
-                self.date("execution", value, line);
+                self.date(Requested::Execution, value, line);
             }
             ("PmtInf", "ReqdColltnDt") => {
                 self.collection = iso_date(value).map(str::to_string);
-                self.date("collection", value, line);
+                self.date(Requested::Collection, value, line);
             }
             ("MndtRltdInf", "DtOfSgntr") => self.signature_date(value, line),
             _ => {}
@@ -321,11 +345,17 @@ impl Checker<'_> {
             return;
         }
         if let Some(first) = self.end_to_end.get(id) {
-            let text = format!("EndToEndId '{id}' is used more than once (first on line {first}).");
+            let text = tr!(
+                "EndToEndId '{id}' is used more than once (first on line {first}).",
+                "EndToEndId '{id}' kommt mehrfach vor (zuerst in Zeile {first})."
+            );
             self.out.push(warning(
                 text,
                 line,
-                "EndToEndIds should be unique so each payment can be traced.",
+                t(
+                    "EndToEndIds should be unique so each payment can be traced.",
+                    "EndToEndIds sollten eindeutig sein, damit sich jede Zahlung nachverfolgen lässt.",
+                ),
             ));
         } else {
             self.end_to_end.insert(id.to_string(), line);
@@ -335,40 +365,70 @@ impl Checker<'_> {
     /// A mandate can't be signed after the direct debit is collected, in the
     /// future, or before direct debits existed: the date is probably a typo.
     fn signature_date(&mut self, value: &str, line: u32) {
-        const BEFORE_COLLECTION: &str = "DtOfSgntr is the day the debtor signed the mandate, \
-             so it lies before the collection. Check the date against the mandate.";
+        let before_collection = t(
+            "DtOfSgntr is the day the debtor signed the mandate, so it lies before the \
+             collection. Check the date against the mandate.",
+            "DtOfSgntr ist der Tag, an dem der Zahler das Mandat unterschrieben hat, und liegt \
+             deshalb vor dem Einzug. Das Datum mit dem Mandat abgleichen.",
+        );
         let Some(date) = iso_date(value) else { return };
         // Each wrong date gets its own warning with its line: they are typos
         // to fix one by one, so a tally would hide where they are.
-        let (problem, hint) = match self.collection.as_deref() {
-            _ if date > self.today => ("is in the future".to_string(), BEFORE_COLLECTION),
+        let (text, hint) = match self.collection.as_deref() {
+            _ if date > self.today => (
+                tr!(
+                    "Mandate signature date {date} is in the future.",
+                    "Das Unterschriftsdatum des Mandats {date} liegt in der Zukunft."
+                ),
+                before_collection,
+            ),
             _ if date < OLDEST_MANDATE => (
-                "is implausibly old".to_string(),
-                "Direct debit mandates did not exist before the 1960s, so the year is \
-                 probably a typo (e.g. 0226 for 2026). Check the date against the mandate.",
+                tr!(
+                    "Mandate signature date {date} is implausibly old.",
+                    "Das Unterschriftsdatum des Mandats {date} ist unplausibel alt."
+                ),
+                t(
+                    "Direct debit mandates did not exist before the 1960s, so the year is \
+                     probably a typo (e.g. 0226 for 2026). Check the date against the mandate.",
+                    "Lastschriftmandate gab es vor den 1960er-Jahren nicht, das Jahr ist also \
+                     vermutlich ein Tippfehler (z. B. 0226 statt 2026). Das Datum mit dem Mandat \
+                     abgleichen.",
+                ),
             ),
             Some(collection) if date > collection => (
-                format!("is after the collection date {collection}"),
-                BEFORE_COLLECTION,
+                tr!(
+                    "Mandate signature date {date} is after the collection date {collection}.",
+                    "Das Unterschriftsdatum des Mandats {date} liegt nach dem Einzugsdatum {collection}."
+                ),
+                before_collection,
             ),
             _ => return,
         };
-        self.out.push(warning(
-            format!("Mandate signature date {date} {problem}."),
-            line,
-            hint,
-        ));
+        self.out.push(warning(text, line, hint));
     }
 
-    fn date(&mut self, what: &'static str, value: &str, line: u32) {
+    fn date(&mut self, what: Requested, value: &str, line: u32) {
         let date = iso_date(value).unwrap_or("");
         let well_formed = !date.is_empty();
         // 1999-01-01 is the German DK convention for "execute as soon as possible".
         if well_formed && date != "1999-01-01" && date < self.today {
+            let text = match what {
+                Requested::Execution => tr!(
+                    "Requested execution date {date} is in the past.",
+                    "Das gewünschte Ausführungsdatum {date} liegt in der Vergangenheit."
+                ),
+                Requested::Collection => tr!(
+                    "Requested collection date {date} is in the past.",
+                    "Das gewünschte Einzugsdatum {date} liegt in der Vergangenheit."
+                ),
+            };
             self.out.push(warning(
-                format!("Requested {what} date {date} is in the past."),
+                text,
                 line,
-                "Banks reject past dates or move them to the next business day; check before uploading.",
+                t(
+                    "Banks reject past dates or move them to the next business day; check before uploading.",
+                    "Banken lehnen Daten in der Vergangenheit ab oder verschieben sie auf den nächsten Geschäftstag; vor dem Einreichen prüfen.",
+                ),
             ));
         }
     }
@@ -379,6 +439,13 @@ impl Checker<'_> {
         }
         self.out
     }
+}
+
+/// The requested date of a payment block: execution (pain.001) or collection (pain.008).
+#[derive(Clone, Copy)]
+enum Requested {
+    Execution,
+    Collection,
 }
 
 /// Signature dates before this are typos: direct debits (the German
@@ -788,5 +855,19 @@ mod tests {
         let out = check(xml, TODAY);
         assert_eq!(out.len(), 1, "{out:?}");
         assert_eq!(out[0].severity, Severity::Error);
+    }
+
+    #[test]
+    fn warnings_are_written_in_the_chosen_language() {
+        let _german = crate::i18n::scope(crate::i18n::Lang::De);
+        let past = pain001(("3", "30.50"), ("2", "30.50"), "2026-10-01", TWO_TXS);
+        let texts: Vec<String> = check(&past, TODAY).into_iter().map(|m| m.text).collect();
+        assert_eq!(
+            texts,
+            [
+                "GrpHdr/NbOfTxs ist 3, aber die Datei enthält 2 Transaktionen.",
+                "Das gewünschte Ausführungsdatum 2026-10-01 liegt in der Vergangenheit.",
+            ]
+        );
     }
 }

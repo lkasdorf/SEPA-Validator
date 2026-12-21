@@ -2,6 +2,7 @@
   import { selectedResult } from "./stores";
   import { paymentSummary } from "./paymentSummary";
   import { exportRemittanceCsv } from "./export";
+  import { t } from "./i18n";
   $: ps = $paymentSummary;
 
   async function doExport() {
@@ -18,39 +19,39 @@
 
 <div class="summary">
   {#if !$selectedResult}
-    <p class="muted">No file selected.</p>
+    <p class="muted">{$t.common.noFileSelected}</p>
   {:else if ps.path !== $selectedResult.path}
-    <p class="muted">Loading…</p>
+    <p class="muted">{$t.common.loading}</p>
   {:else if ps.state === "error"}
-    <p class="muted">Could not read file as XML.</p>
+    <p class="muted">{$t.common.notXml}</p>
   {:else if ps.state === "ready" && ps.data}
     {@const data = ps.data}
     {@const total = data.transactions.length}
-    {@const missing = data.transactions.filter((t) => t.ustrd == null).length}
+    {@const missing = data.transactions.filter((tx) => tx.ustrd == null).length}
     {#if total === 0}
-      <p class="muted">No transactions in this file.</p>
+      <p class="muted">{$t.common.noTransactions}</p>
     {:else}
       {#if missing > 0}
-        <p class="warn-banner">⚠ {missing} of {total} transactions without remittance info</p>
+        <p class="warn-banner">{$t.remittance.missing(missing, total)}</p>
       {/if}
       <div class="rmt-toolbar">
-        <button class="btn btn--primary" on:click={doExport}>Export CSV</button>
+        <button class="btn btn--primary" on:click={doExport}>{$t.common.exportCsv}</button>
       </div>
       <table>
-        <thead><tr><th>#</th><th>Origin</th><th>Remittance info</th></tr></thead>
+        <thead><tr><th>#</th><th>{$t.remittance.origin}</th><th>{$t.common.remittanceInfo}</th></tr></thead>
         <tbody>
-          {#each data.transactions as t, i}
+          {#each data.transactions as tx, i}
             <tr>
               <td>{i + 1}</td>
-              <td class="mono">{t.instrId ?? t.endToEndId ?? "—"}</td>
-              <td class={t.ustrd == null ? "missing" : ""}>{t.ustrd ?? "⚠ no remittance info"}</td>
+              <td class="mono">{tx.instrId ?? tx.endToEndId ?? "—"}</td>
+              <td class={tx.ustrd == null ? "missing" : ""}>{tx.ustrd ?? $t.remittance.none}</td>
             </tr>
           {/each}
         </tbody>
       </table>
     {/if}
   {:else}
-    <p class="muted">Loading…</p>
+    <p class="muted">{$t.common.loading}</p>
   {/if}
 </div>
 

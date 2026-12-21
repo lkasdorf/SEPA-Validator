@@ -1,5 +1,6 @@
 <script lang="ts">
   import { checkIbanOnline, ibanCheckUrl } from "./iban";
+  import { t } from "./i18n";
   export let iban: string | null | undefined;
   $: url = ibanCheckUrl(iban);
 </script>
@@ -8,8 +9,8 @@
   <button
     class="iban-check"
     type="button"
-    title="Check this IBAN online (opens ibancalculator.com in your browser and sends the IBAN there)"
-    aria-label="Check IBAN online"
+    title={$t.iban.checkTitle}
+    aria-label={$t.iban.checkLabel}
     on:click|stopPropagation={() => checkIbanOnline(iban)}
   >↗</button>
 {/if}

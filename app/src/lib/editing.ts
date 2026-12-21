@@ -2,6 +2,7 @@ import { writable, get } from "svelte/store";
 import { validateEdited, saveEdited } from "./api";
 import { drafts, setDraftResult } from "./drafts";
 import { results, selectedIndex, selectedResult } from "./stores";
+import { t } from "./i18n";
 
 /** What the XML viewer exposes to the edit actions (registered on mount). */
 export interface EditorHooks {
@@ -49,12 +50,12 @@ export async function validateDraft(): Promise<void> {
     const { formatted, result } = await validateEdited(path, text);
     // The user may have switched files or typed on while it ran.
     if (editor.path() !== path || editor.text() !== text) {
-      note("Text changed while validating; validate again.", true);
+      note(get(t).edit.changedWhileValidating, true);
       return;
     }
     if (formatted !== null && formatted !== text) editor.setText(formatted);
     if (!get(drafts)[path]) {
-      note("No changes left: the text equals the file.");
+      note(get(t).edit.noChangesLeft);
       return;
     }
     setDraftResult(path, result);
@@ -80,7 +81,7 @@ export async function saveDraft(): Promise<void> {
     const index = at < 0 ? list.length : at + 1;
     results.update((r) => [...r.slice(0, index), saved, ...r.slice(index)]);
     selectedIndex.set(index);
-    note(`Saved ${saved.file}`);
+    note(get(t).edit.saved(saved.file));
   } catch (e) {
     note(String(e), true);
   } finally {

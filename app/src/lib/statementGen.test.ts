@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { en } from "./i18n/en";
+import { de } from "./i18n/de";
 import { canGenerate, isPaymentFile, normalizeOpening, previewLine, statementSchemaMissing } from "./statementGen";
 import type { SchemaInfo, StatementPreview } from "./types";
 
@@ -78,13 +80,20 @@ describe("canGenerate", () => {
 
 describe("previewLine", () => {
   it("counts booking days and transactions", () => {
-    expect(previewLine(preview({ days: 3, statements: 3, transactions: 14 }))).toBe("3 booking days, 14 transactions");
-    expect(previewLine(preview({}))).toBe("1 booking day, 1 transaction");
+    expect(previewLine(preview({ days: 3, statements: 3, transactions: 14 }), en)).toBe("3 booking days, 14 transactions");
+    expect(previewLine(preview({}), en)).toBe("1 booking day, 1 transaction");
   });
 
   it("names the statements and accounts when there are several accounts", () => {
-    expect(previewLine(preview({ accounts: 2, days: 3, statements: 4, transactions: 7 }))).toBe(
+    expect(previewLine(preview({ accounts: 2, days: 3, statements: 4, transactions: 7 }), en)).toBe(
       "4 statements for 2 accounts over 3 booking days, 7 transactions"
+    );
+  });
+
+  it("is written in German too", () => {
+    expect(previewLine(preview({}), de)).toBe("1 Buchungstag, 1 Transaktion");
+    expect(previewLine(preview({ accounts: 2, days: 3, statements: 4, transactions: 7 }), de)).toBe(
+      "4 Auszüge für 2 Konten über 3 Buchungstage, 7 Transaktionen"
     );
   });
 });

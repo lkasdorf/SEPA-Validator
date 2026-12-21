@@ -1,6 +1,7 @@
 import { invoke, Channel } from "@tauri-apps/api/core";
 import { get } from "svelte/store";
 import { disabledRules } from "./settings";
+import { lang } from "./i18n";
 import type {
   ValidationEvent,
   ValidationResult,
@@ -12,6 +13,9 @@ import type {
   EditedValidation,
 } from "./types";
 
+/** The interface language: the backend writes its messages and errors in it. */
+const language = () => get(lang);
+
 /** Start validation; `onEvent` is called for each streamed event in order. */
 export async function startValidation(
   paths: string[],
@@ -19,7 +23,7 @@ export async function startValidation(
 ): Promise<void> {
   const channel = new Channel<ValidationEvent>();
   channel.onmessage = onEvent;
-  await invoke("start_validation", { paths, disabledRules: get(disabledRules), onEvent: channel });
+  await invoke("start_validation", { paths, disabledRules: get(disabledRules), lang: language(), onEvent: channel });
 }
 
 /** Stop the running validation after the file it is currently validating. */
@@ -29,17 +33,17 @@ export function cancelValidation(): Promise<void> {
 
 /** Write the formatted XML of `source` to `target` (formatted in the backend). */
 export function saveFormatted(source: string, target: string): Promise<void> {
-  return invoke("save_formatted", { source, target });
+  return invoke("save_formatted", { source, target, lang: language() });
 }
 
 /** Validate text edited in the viewer for `path` without saving it. */
 export function validateEdited(path: string, text: string): Promise<EditedValidation> {
-  return invoke<EditedValidation>("validate_edited", { path, text, disabledRules: get(disabledRules) });
+  return invoke<EditedValidation>("validate_edited", { path, text, disabledRules: get(disabledRules), lang: language() });
 }
 
 /** Save edited text as `NAME_editN.xml` next to `source`; returns the new file's validation. */
 export function saveEdited(source: string, text: string): Promise<ValidationResult> {
-  return invoke<ValidationResult>("save_edited", { source, text, disabledRules: get(disabledRules) });
+  return invoke<ValidationResult>("save_edited", { source, text, disabledRules: get(disabledRules), lang: language() });
 }
 
 export function readFormatted(path: string): Promise<string> {
@@ -52,16 +56,16 @@ export function readPaymentSummary(path: string): Promise<PaymentSummary> {
 
 /** What "Generate statement" would write for the payment file `source`. */
 export function previewStatements(source: string): Promise<StatementPreview> {
-  return invoke<StatementPreview>("preview_statements", { source });
+  return invoke<StatementPreview>("preview_statements", { source, lang: language() });
 }
 
 /** Write synthetic camt.053 statements next to `source`; returns their paths. */
 export function generateStatements(source: string, openingBalance: string): Promise<string[]> {
-  return invoke<string[]>("generate_statements", { source, openingBalance });
+  return invoke<string[]>("generate_statements", { source, openingBalance, lang: language() });
 }
 
 export function writeTextFile(path: string, contents: string): Promise<void> {
-  return invoke("write_text_file", { path, contents });
+  return invoke("write_text_file", { path, contents, lang: language() });
 }
 
 export type { ValidationResult };

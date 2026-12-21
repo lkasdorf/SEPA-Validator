@@ -22,11 +22,12 @@
   import { onMount } from "svelte";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { confirmDiscardDrafts, selectedDraft } from "./lib/drafts";
+  import { t } from "./lib/i18n";
 
   // Unsaved edits live only in memory: ask before the window closes.
   onMount(() => {
     const un = getCurrentWindow().onCloseRequested(async (e) => {
-      if (!(await confirmDiscardDrafts("Close the app"))) e.preventDefault();
+      if (!(await confirmDiscardDrafts("close"))) e.preventDefault();
     });
     return () => { un.then((f) => f()); };
   });
@@ -75,26 +76,24 @@
       <div class="viewer-bar">
         <div class="seg viewer-tabs">
           <button class:active={viewerTab === "xml"} on:click={() => (viewerTab = "xml")}>XML</button>
-          <button class:active={viewerTab === "summary"} on:click={() => (viewerTab = "summary")}>Overview</button>
-          <button class:active={viewerTab === "remittance"} on:click={() => (viewerTab = "remittance")}>Remittance</button>
-          <button class:active={viewerTab === "transactions"} on:click={() => (viewerTab = "transactions")}>Transactions</button>
+          <button class:active={viewerTab === "summary"} on:click={() => (viewerTab = "summary")}>{$t.app.tabOverview}</button>
+          <button class:active={viewerTab === "remittance"} on:click={() => (viewerTab = "remittance")}>{$t.app.tabRemittance}</button>
+          <button class:active={viewerTab === "transactions"} on:click={() => (viewerTab = "transactions")}>{$t.app.tabTransactions}</button>
         </div>
         {#if viewerTab === "xml"}
-          <button class="btn btn--ghost" on:click={() => $openViewerSearch()} disabled={!$selectedResult}>Search</button>
+          <button class="btn btn--ghost" on:click={() => $openViewerSearch()} disabled={!$selectedResult}>{$t.app.search}</button>
           <EditActions />
           <SaveFormatted />
           {#if $selectedResult && isPaymentFile($selectedResult.namespace)}
             <!-- It reads the file on disk, so it would ignore unsaved edits. -->
             <button class="btn btn--ghost" on:click={() => statementDialogOpen.set(true)} disabled={$progress.running || !!$selectedDraft}
-                    title={$selectedDraft
-                      ? "Unsaved edits: save a copy first to generate a statement from it"
-                      : "Create a synthetic camt.053 bank statement as if the bank had booked this file"}>Generate statement…</button>
+                    title={$selectedDraft ? $t.app.generateStatementUnsaved : $t.app.generateStatementTitle}>{$t.app.generateStatement}</button>
           {/if}
           {#if !$viewerLarge}
-            <button class="btn btn--ghost" on:click={() => $foldAllInViewer()} disabled={!$selectedResult}>Collapse all</button>
-            <button class="btn btn--ghost" on:click={() => $unfoldAllInViewer()} disabled={!$selectedResult}>Expand all</button>
+            <button class="btn btn--ghost" on:click={() => $foldAllInViewer()} disabled={!$selectedResult}>{$t.app.collapseAll}</button>
+            <button class="btn btn--ghost" on:click={() => $unfoldAllInViewer()} disabled={!$selectedResult}>{$t.app.expandAll}</button>
           {:else}
-            <span class="viewer-note">Large file: syntax highlighting &amp; folding disabled (performance)</span>
+            <span class="viewer-note">{$t.app.largeFile}</span>
           {/if}
         {/if}
       </div>
@@ -109,7 +108,7 @@
     <section class="log"><LogPanel /></section>
   </main>
   <SummaryBar />
-  {#if $dragging && $results.length > 0}<div class="drop-overlay" aria-hidden="true"><span>Drop to validate</span></div>{/if}
+  {#if $dragging && $results.length > 0}<div class="drop-overlay" aria-hidden="true"><span>{$t.app.dropToValidate}</span></div>{/if}
   {#if $schemaDialogOpen}<SchemaDialog />{/if}
   {#if $aboutDialogOpen}<AboutDialog />{/if}
   {#if $statementDialogOpen}<StatementDialog />{/if}

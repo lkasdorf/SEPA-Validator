@@ -25,7 +25,7 @@ async function start(paths: string[], append: boolean): Promise<void> {
   // A new run replaces the file list, so unsaved edits would be lost.
   // Appending keeps the list and its drafts.
   if (!append && hasDrafts()) {
-    if (!(await confirmDiscardDrafts("Validate other files"))) return;
+    if (!(await confirmDiscardDrafts("validate"))) return;
     clearDrafts();
   }
   const run = ++currentRun;

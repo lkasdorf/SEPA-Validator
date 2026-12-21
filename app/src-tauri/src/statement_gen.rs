@@ -6,6 +6,7 @@
 
 use serde::Serialize;
 
+use crate::i18n::{t, tr};
 use crate::plausibility::{iban_is_valid, Amount};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,7 +109,13 @@ pub(crate) fn parse_payment(xml: &str, today: &str) -> Result<Payment, Vec<Strin
     use quick_xml::events::Event;
     use quick_xml::reader::Reader;
 
-    const NOT_PAYMENT: &str = "This is not a pain.001 or pain.008 payment file.";
+    let not_payment = || {
+        t(
+            "This is not a pain.001 or pain.008 payment file.",
+            "Das ist keine Zahlungsdatei im Format pain.001 oder pain.008.",
+        )
+        .to_string()
+    };
     let mut reader = Reader::from_str(xml);
     let mut stack: Vec<String> = Vec::new();
     let mut kind: Option<Kind> = None;
@@ -128,7 +135,7 @@ pub(crate) fn parse_payment(xml: &str, today: &str) -> Result<Payment, Vec<Strin
                         kind = match name.as_str() {
                             "CstmrCdtTrfInitn" => Some(Kind::CreditTransfer),
                             "CstmrDrctDbtInitn" => Some(Kind::DirectDebit),
-                            _ => return Err(vec![NOT_PAYMENT.into()]),
+                            _ => return Err(vec![not_payment()]),
                         }
                     }
                     2 if name == "PmtInf" => {
@@ -162,7 +169,7 @@ pub(crate) fn parse_payment(xml: &str, today: &str) -> Result<Payment, Vec<Strin
                     let name = e.local_name();
                     if name.as_ref() != b"CstmrCdtTrfInitn" && name.as_ref() != b"CstmrDrctDbtInitn"
                     {
-                        return Err(vec![NOT_PAYMENT.into()]);
+                        return Err(vec![not_payment()]);
                     }
                 }
             }
@@ -203,15 +210,26 @@ pub(crate) fn parse_payment(xml: &str, today: &str) -> Result<Payment, Vec<Strin
                 }
             }
             Ok(Event::Eof) => break,
-            Err(e) => return Err(vec![format!("The file could not be read as XML: {e}.")]),
+            Err(e) => {
+                return Err(vec![tr!(
+                    "The file could not be read as XML: {e}.",
+                    "Die Datei ließ sich nicht als XML lesen: {e}."
+                )])
+            }
             Ok(_) => {}
         }
     }
     let Some(kind) = kind else {
-        return Err(vec![NOT_PAYMENT.into()]);
+        return Err(vec![not_payment()]);
     };
     if n_txs == 0 {
-        reasons.push("The file contains no transactions.".into());
+        reasons.push(
+            t(
+                "The file contains no transactions.",
+                "Die Datei enthält keine Transaktionen.",
+            )
+            .into(),
+        );
     }
     if reasons.is_empty() {
         Ok(Payment {
@@ -279,30 +297,45 @@ fn finish_tx(t: RawTx, n: usize, b: &mut RawBlock, reasons: &mut Vec<String>) {
     // The PmtInf's PmtTpInf precedes its transactions, so it is known here.
     tx.sepa = sepa.unwrap_or(b.block.sepa);
     tx.b2b = b2b.unwrap_or(b.block.b2b);
-    let what = format!("Transaction {}", label(tx.end_to_end_id.as_deref(), n));
+    let what = tr!(
+        "Transaction {}",
+        "Transaktion {}",
+        label(tx.end_to_end_id.as_deref(), n)
+    );
     let before = reasons.len();
     if equivalent {
-        reasons.push(format!(
-            "{what} uses an equivalent amount (EqvtAmt) with a currency conversion; only EUR amounts can be booked."
+        reasons.push(tr!(
+            "{what} uses an equivalent amount (EqvtAmt) with a currency conversion; only EUR amounts can be booked.",
+            "{what} verwendet einen Gegenwertbetrag (EqvtAmt) mit Währungsumrechnung; nur EUR-Beträge lassen sich buchen."
         ));
     } else {
         match currency.as_deref() {
             Some("EUR") => {}
-            Some(c) => reasons.push(format!("{what} is in {c}; only EUR can be booked.")),
-            None => reasons.push(format!("{what} has no currency; only EUR can be booked.")),
+            Some(c) => reasons.push(tr!(
+                "{what} is in {c}; only EUR can be booked.",
+                "{what} lautet auf {c}; nur EUR lässt sich buchen."
+            )),
+            None => reasons.push(tr!(
+                "{what} has no currency; only EUR can be booked.",
+                "{what} hat keine Währung; nur EUR lässt sich buchen."
+            )),
         }
         match amount.as_deref().map(|a| (a, Amount::parse(a))) {
             Some((_, Some(a))) => tx.amount = a,
-            Some((raw, None)) => {
-                reasons.push(format!("{what} has an unreadable amount \"{raw}\"."))
+            Some((raw, None)) => reasons.push(tr!(
+                "{what} has an unreadable amount \"{raw}\".",
+                "{what} hat einen unlesbaren Betrag \"{raw}\"."
+            )),
+            None if currency.is_some() => {
+                reasons.push(tr!("{what} has no amount.", "{what} hat keinen Betrag."))
             }
-            None if currency.is_some() => reasons.push(format!("{what} has no amount.")),
             None => {}
         }
     }
     if let Some(iban) = tx.iban.as_deref().filter(|i| !iban_is_valid(i)) {
-        reasons.push(format!(
-            "{what}: the IBAN {iban} fails the check digit test."
+        reasons.push(tr!(
+            "{what}: the IBAN {iban} fails the check digit test.",
+            "{what}: Die IBAN {iban} besteht die Prüfziffernprüfung nicht."
         ));
     }
     if b.block.creditor_id.is_none() {
@@ -326,21 +359,28 @@ fn finish_block(
         date,
         batch_off,
     } = b;
-    let what = format!("Payment block {}", label(block.pmt_inf_id.as_deref(), n));
+    let what = tr!(
+        "Payment block {}",
+        "Zahlungsblock {}",
+        label(block.pmt_inf_id.as_deref(), n)
+    );
     match iban {
         Some(i) if iban_is_valid(&i) => block.iban = i,
-        Some(i) => reasons.push(format!(
-            "{what}: the account IBAN {i} fails the check digit test."
+        Some(i) => reasons.push(tr!(
+            "{what}: the account IBAN {i} fails the check digit test.",
+            "{what}: Die Konto-IBAN {i} besteht die Prüfziffernprüfung nicht."
         )),
-        None => reasons.push(format!(
-            "{what} has no account IBAN; a statement needs one."
+        None => reasons.push(tr!(
+            "{what} has no account IBAN; a statement needs one.",
+            "{what} hat keine Konto-IBAN; ein Kontoauszug braucht eine."
         )),
     }
     match date.as_deref().and_then(|d| resolve_date(d, today)) {
         Some(d) => block.date = d,
-        None => reasons.push(format!(
+        None => reasons.push(tr!(
             "{what} has no valid requested date ({}).",
-            date.as_deref().unwrap_or("missing")
+            "{what} hat kein gültiges gewünschtes Datum ({}).",
+            date.as_deref().unwrap_or(t("missing", "fehlt"))
         )),
     }
     block.batch = !batch_off;
@@ -353,8 +393,9 @@ fn finish_block(
 /// Signed: a negative amount is a debit balance.
 pub(crate) fn parse_opening(s: &str) -> Result<Amount, String> {
     let err = || {
-        format!(
+        tr!(
             "\"{}\" is not an amount. Enter the opening balance like 10000.00.",
+            "\"{}\" ist kein Betrag. Den Anfangssaldo in der Form 10000.00 eingeben.",
             s.trim()
         )
     };
@@ -1830,5 +1871,29 @@ mod tests {
         for bad in ["10.000,00", "12,50", "abc", "", "1.234", "-", "1,00.00"] {
             assert!(parse_opening(bad).is_err(), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn reasons_are_written_in_the_chosen_language() {
+        let _german = crate::i18n::scope(crate::i18n::Lang::De);
+        let xml = pain001(
+            NS_001_03,
+            &[ct_block(
+                "P",
+                OWN_A,
+                "2026-12-01",
+                "",
+                "",
+                &[ct_tx("E", "1.00", "USD", "S", CP_1)],
+            )],
+        );
+        assert_eq!(
+            parse_payment(&xml, TODAY).unwrap_err(),
+            ["Transaktion \"E\" lautet auf USD; nur EUR lässt sich buchen."]
+        );
+        assert_eq!(
+            parse_opening("12,50").unwrap_err(),
+            "\"12,50\" ist kein Betrag. Den Anfangssaldo in der Form 10000.00 eingeben."
+        );
     }
 }

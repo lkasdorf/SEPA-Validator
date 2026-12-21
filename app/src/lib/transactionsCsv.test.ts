@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { en } from "./i18n/en";
+import { de } from "./i18n/de";
 import { transactionsCsv } from "./transactionsCsv";
 import { visibleRange } from "./virtualRows";
 import { filterIndices, searchIndex } from "./transactionFilter";
@@ -14,6 +16,7 @@ describe("transactionsCsv", () => {
     const csv = transactionsCsv(
       [tx({ name: 'Müller "GmbH"', iban: "DE89370400440532013000", amount: "1234.50", currency: "EUR", ustrd: "Line 1\nLine 2" }), tx({})],
       false,
+      en,
     );
     expect(csv.startsWith("﻿")).toBe(true);
     const lines = csv.slice(1).trimEnd().split("\n");
@@ -23,9 +26,13 @@ describe("transactionsCsv", () => {
   });
 
   it("direct debit adds mandate ID and signature date", () => {
-    const csv = transactionsCsv([tx({ name: "A", mandateId: "M-1", signatureDate: "2024-03-15" })], true);
+    const csv = transactionsCsv([tx({ name: "A", mandateId: "M-1", signatureDate: "2024-03-15" })], true, en);
     const lines = csv.slice(1).trimEnd().split("\n");
     expect(lines[0]).toBe("#;Name;IBAN;Amount;Currency;Remittance info;Mandate ID;Signature date");
+    const german = transactionsCsv([tx({ name: "A" })], true, de);
+    expect(german.slice(1).split("\n")[0]).toBe(
+      "#;Name;IBAN;Betrag;Währung;Verwendungszweck;Mandatsreferenz;Unterschriftsdatum"
+    );
     expect(lines[1]).toBe('1;"A";"";"";"";"";"M-1";"2024-03-15"');
   });
 });
@@ -81,7 +88,7 @@ describe("transaction search", () => {
   });
 
   it("CSV keeps the original transaction numbers of a filtered list", () => {
-    const csv = transactionsCsv([rows[1]], true, [2]);
+    const csv = transactionsCsv([rows[1]], true, en, [2]);
     expect(csv.slice(1).split("\n")[1].startsWith('2;"Bernd Schmidt"')).toBe(true);
   });
 });

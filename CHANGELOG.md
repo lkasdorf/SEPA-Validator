@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **The interface is available in German and English.** Menu → **Settings…** has a new language choice: Automatic, Deutsch or English. Automatic follows the display language of Windows and uses English if it is neither German nor English. Everything switches at once: buttons, dialogs, tables, the search in the XML viewer and the exported reports. The messages and hints in the validation log are German too; they appear in the new language after the next validation, which the settings dialog offers right away. Raw messages of the XSD check stay in English, their plain-language hints are translated.
+
 ## [2.12.0] - 2026-12-21
 
 ### Changed
