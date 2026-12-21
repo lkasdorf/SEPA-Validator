@@ -227,8 +227,6 @@ struct Checker<'a> {
     past_dates: HashMap<&'static str, (usize, u32)>,
     /// The collection date of the current PmtInf (pain.008).
     collection: Option<String>,
-    /// First signature-date warning (index into `out`) and how many more followed.
-    signatures: Option<(usize, u32)>,
     out: Vec<Message>,
 }
 
@@ -343,6 +341,8 @@ impl Checker<'_> {
         const BEFORE_COLLECTION: &str = "DtOfSgntr is the day the debtor signed the mandate, \
              so it lies before the collection. Check the date against the mandate.";
         let Some(date) = iso_date(value) else { return };
+        // Each wrong date gets its own warning with its line: they are typos
+        // to fix one by one, so a tally would hide where they are.
         let (problem, hint) = match self.collection.as_deref() {
             _ if date > self.today => ("is in the future".to_string(), BEFORE_COLLECTION),
             _ if date < OLDEST_MANDATE => (
@@ -356,11 +356,6 @@ impl Checker<'_> {
             ),
             _ => return,
         };
-        if let Some((_, more)) = self.signatures.as_mut() {
-            *more += 1;
-            return;
-        }
-        self.signatures = Some((self.out.len(), 0));
         self.out.push(warning(
             format!("Mandate signature date {date} {problem}."),
             line,
@@ -396,11 +391,6 @@ impl Checker<'_> {
                     &format!(" is in the past ({more} more payment {blocks} too)."),
                 );
             }
-        }
-        if let Some((index, more)) = self.signatures.filter(|(_, more)| *more > 0) {
-            let m = &mut self.out[index];
-            let text = m.text.trim_end_matches('.');
-            m.text = format!("{text} ({more} more in this file).");
         }
         if let Some(file) = self.file.take() {
             file.compare("GrpHdr", &mut self.out);
@@ -702,16 +692,39 @@ mod tests {
     }
 
     #[test]
-    fn many_wrong_signature_dates_are_reported_once() {
+    fn every_wrong_signature_date_is_reported_on_its_own_line() {
+        // Each typo is shown where it is, not tallied into "N more".
         let xml = pain008(
             "2026-10-02",
-            &["2026-10-05", "2026-01-01", "2026-10-06", "2027-01-01"],
+            &[
+                "2026-10-05",
+                "2026-01-01",
+                "0226-12-15",
+                "9999-12-31",
+                "2026-10-06",
+            ],
         );
         let out = signature_warnings(&xml);
-        assert_eq!(out.len(), 1, "{out:?}");
+        let texts: Vec<&str> = out.iter().map(|m| m.text.as_str()).collect();
         assert_eq!(
-            out[0].text,
-            "Mandate signature date 2026-10-05 is after the collection date 2026-10-02 (2 more in this file)."
+            texts,
+            vec![
+                "Mandate signature date 2026-10-05 is after the collection date 2026-10-02.",
+                "Mandate signature date 0226-12-15 is implausibly old.",
+                "Mandate signature date 9999-12-31 is in the future.",
+                "Mandate signature date 2026-10-06 is after the collection date 2026-10-02.",
+            ]
+        );
+        let lines: Vec<Option<u32>> = out.iter().map(|m| m.line).collect();
+        let at = |date: &str| Some(line_of(&xml, &format!("<DtOfSgntr>{date}")));
+        assert_eq!(
+            lines,
+            vec![
+                at("2026-10-05"),
+                at("0226-12-15"),
+                at("9999-12-31"),
+                at("2026-10-06")
+            ]
         );
     }
 
