@@ -84,6 +84,13 @@ Tauri v2 backend (Rust, `src-tauri/`) + Svelte 5/TypeScript/Vite frontend (`src/
   - `build.rs` links `bcrypt` (libxml2 ≥ 2.15 needs `BCryptGenRandom`).
   - XSDs are not embedded; they are imported via the **Schemas…** dialog.
 
+## Scope of tests and checks
+
+- After a change, run the tests for the changed part once; run the full suite once at the end.
+- Do not re-run passing tests. No benchmarks and no old/new comparisons unless Leon asks.
+- Do what was asked. List other findings at the end and leave them alone.
+- Exception: validation rules, statement generation and bugs that are hard to reproduce are checked as thoroughly as they need.
+
 ## Data Directories (gitignored)
 
 - `xml_schema/`: XSD schemas (not redistributable; download from iso20022.org or ebics.de)
