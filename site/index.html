@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEPA XML Validator for pain.001, pain.008, camt.053 (free, Windows)</title>
+<meta name="description" content="Free open-source Windows app that validates SEPA XML files against the ISO 20022 XSD schemas and the German DK rules. Runs locally; no file leaves your PC.">
+<link rel="canonical" href="https://lkasdorf.github.io/SEPA-Validator/">
+<link rel="alternate" hreflang="en" href="https://lkasdorf.github.io/SEPA-Validator/">
+<link rel="alternate" hreflang="de" href="https://lkasdorf.github.io/SEPA-Validator/de/">
+<link rel="alternate" hreflang="x-default" href="https://lkasdorf.github.io/SEPA-Validator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SEPA Validator">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:url" content="https://lkasdorf.github.io/SEPA-Validator/">
+<meta property="og:title" content="SEPA Validator: check SEPA XML files before the bank rejects them">
+<meta property="og:description" content="Free open-source Windows app for pain.001, pain.008 and camt.053. XSD validation, plausibility checks and the German DK rules. Runs locally.">
+<meta property="og:image" content="https://lkasdorf.github.io/SEPA-Validator/assets/social-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="SEPA Validator with a direct debit file in which two errors and a warning were found">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="stylesheet" href="assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "SEPA Validator",
+  "description": "Validates SEPA payment files and bank statements (pain.001, pain.008, camt.053) against the ISO 20022 XSD schemas, with plausibility checks and the German DK usage rules.",
+  "url": "https://lkasdorf.github.io/SEPA-Validator/",
+  "image": "https://lkasdorf.github.io/SEPA-Validator/assets/social-preview.png",
+  "screenshot": "https://lkasdorf.github.io/SEPA-Validator/assets/screenshot.png",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "inLanguage": ["en", "de"],
+  "isAccessibleForFree": true,
+  "license": "https://github.com/lkasdorf/SEPA-Validator/blob/master/LICENSE",
+  "downloadUrl": "https://github.com/lkasdorf/SEPA-Validator/releases/latest",
+  "codeRepository": "https://github.com/lkasdorf/SEPA-Validator",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "author": { "@type": "Person", "name": "Leon Kasdorf", "url": "https://github.com/lkasdorf" }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/icon.png" alt="" width="30" height="30">SEPA Validator</a>
+    <nav aria-label="Page">
+      <a href="#checks">Checks</a>
+      <a href="#formats">Formats</a>
+      <a href="#install">Install</a>
+      <a href="#faq">Questions</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>
+      <a class="lang" href="de/" hreflang="de" lang="de">Deutsch</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap hero">
+  <h1>Check SEPA XML files before the bank rejects them</h1>
+  <p class="lead">SEPA Validator is a free, open-source Windows app. It validates SEPA payment files and bank statements against the official XSD schemas and finds the mistakes a schema can't see. Everything runs locally; no file leaves your machine.</p>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/lkasdorf/SEPA-Validator/releases/latest">Download for Windows</a>
+    <a class="btn" href="https://github.com/lkasdorf/SEPA-Validator">Source on GitHub</a>
+  </div>
+  <p class="meta">Windows 10 and 11, MIT license. With WinGet: <code>winget install LeonKasdorf.SEPAValidator</code></p>
+  <figure class="shot">
+    <img src="assets/screenshot.png" width="3120" height="1600" alt="SEPA Validator showing a direct debit file with two errors and a warning; the selected error is highlighted in the XML viewer">
+    <figcaption>A pain.008 direct debit file with two errors and one warning. The selected error is marked in the XML.</figcaption>
+  </figure>
+</div>
+
+<section id="checks">
+  <div class="wrap">
+    <h2>What the app checks</h2>
+    <p class="intro">A file can be valid against the schema and still be rejected by the bank. The app runs the schema check first and then the checks a schema cannot express.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>XSD schema validation</h3>
+        <p>Credit transfers and direct debits (pain.001, pain.008), status reports (pain.002), reversals (pain.007), statements and notifications (camt.052, camt.053, camt.054). Values are checked exactly as written, so a stray space in an IBAN or an empty <code>&lt;Nm&gt;&lt;/Nm&gt;</code> is caught.</p>
+      </div>
+      <div class="card">
+        <h3>The right schema per file</h3>
+        <p>The German Banking Industry Committee (Deutsche Kreditwirtschaft, DK) publishes three subsets of pain.001.001.09 with the same namespace: SEPA, urgent euro (CCU) and foreign payments (AXZ). The app picks the subset from the content. It recognizes Swiss files (Swiss Payment Standards) by the debtor IBAN.</p>
+      </div>
+      <div class="card">
+        <h3>Plausibility</h3>
+        <ul>
+          <li><code>NbOfTxs</code> and <code>CtrlSum</code> against the actual transactions</li>
+          <li>IBAN check digits (mod 97)</li>
+          <li>Execution or collection dates in the past</li>
+          <li>Duplicate EndToEndIds</li>
+          <li>Mandate signature date after the collection date</li>
+          <li>The same <code>MsgId</code> in several files</li>
+          <li>Statements: opening balance plus booked entries must equal the closing balance</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>DK usage rules</h3>
+        <p>Rules for SEPA credit transfers and direct debits that the schema accepts but banks following the DK rules reject, reported as errors:</p>
+        <ul>
+          <li>Characters outside the allowed character set</li>
+          <li>Slashes at the start or end of references</li>
+          <li>CORE and B2B direct debits mixed in one file</li>
+          <li>Creditor identifier with wrong check digits</li>
+          <li>Names over 70 characters, addresses without town and country</li>
+          <li>Accounts without an IBAN</li>
+          <li>Mandate amendments: <code>SMNDA</code> together with the old BIC (<code>OrgnlDbtrAgt</code>)</li>
+        </ul>
+        <p>Groups of rules can be switched off in the settings.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="messages">
+  <div class="wrap">
+    <h2>Readable messages with a hint and a line number</h2>
+    <p class="intro">Every finding is listed with its line. A click jumps to that line in the formatted XML. Messages and hints are available in English and German. These are examples as the app reports them:</p>
+    <ul class="log">
+      <li>
+        <span class="badge err">Error</span>
+        <div><p class="msg">Element 'InstdAmt': '89,90' is not a valid value of the atomic type 'ActiveOrHistoricCurrencyAndAmount_SimpleType'.</p><p class="hint">Use a dot as the decimal separator, e.g. 89.90.</p></div>
+        <span class="line">L90</span>
+      </li>
+      <li>
+        <span class="badge err">Error</span>
+        <div><p class="msg">Ustrd contains characters outside the DK character set: '€' (DK rules).</p><p class="hint">Allowed are a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /. Banks also accept Ä Ö Ü ä ö ü ß &amp; * $ %. They may replace other characters or reject the file.</p></div>
+        <span class="line">L113</span>
+      </li>
+      <li>
+        <span class="badge err">Error</span>
+        <div><p class="msg">Creditor identifier 'DE97ZZZ09999999999' has a wrong format or check digits (DK rules).</p><p class="hint">A CI is the country code, 2 check digits (MOD 97-10 over the national part and the country code), a 3-character business code of letters or digits (usually ZZZ) and the national ID, e.g. DE98ZZZ09999999999.</p></div>
+        <span class="line">L23</span>
+      </li>
+      <li>
+        <span class="badge warn">Warning</span>
+        <div><p class="msg">IBAN check digits are wrong (mod-97 check failed); probably a typo.</p><p class="hint">Compare the IBAN with the account holder's details.</p></div>
+        <span class="line">L139</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section id="formats">
+  <div class="wrap">
+    <h2>Supported SEPA and ISO 20022 formats</h2>
+    <p class="intro">The XSD schemas are not bundled because they are not redistributable. You import them once in the Schemas dialog; the sources are listed under <a href="#faq">Questions</a>.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th scope="col">Format</th><th scope="col">Description</th></tr></thead>
+      <tbody>
+        <tr><td>pain.001.001.03 / .09</td><td>Credit transfers, including the DK subsets CCU and AXZ</td></tr>
+        <tr><td>pain.008.001.02 / .08</td><td>Direct debits (CORE and B2B)</td></tr>
+        <tr><td>pain.002.001.10</td><td>Payment status reports</td></tr>
+        <tr><td>pain.007.001.09</td><td>Payment reversals</td></tr>
+        <tr><td>camt.052.001.08</td><td>Account report (intraday)</td></tr>
+        <tr><td>camt.053.001.08</td><td>Bank statement</td></tr>
+        <tr><td>camt.054.001.08</td><td>Debit and credit notification</td></tr>
+        <tr><td>pain.001.001.09.ch.03</td><td>Swiss credit transfer (Swiss Payment Standards)</td></tr>
+        <tr><td>pain.008.001.02.ch.03 / .chsdd.02</td><td>Swiss direct debits</td></tr>
+        <tr><td>container.nnn.001.GBIC4 / GBIC5</td><td>DK container</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="statements">
+  <div class="wrap">
+    <h2>Read and test camt.053 bank statements</h2>
+    <p class="intro">For statements the app shows the account, period, balances and totals. The transaction list has one row per entry with booking date, the German business transaction code (Geschäftsvorfallcode, GVC) and the ISO bank transaction code, and exports to CSV for Excel. <strong>Generate statement</strong> turns a pain.001 or pain.008 file into synthetic camt.053 statements, as if the bank had booked it. This is useful for testing statement imports.</p>
+    <img class="panel-img" src="assets/screenshot-statement.png" width="1720" height="520" loading="lazy" alt="The Transactions tab with a camt.053 statement: booking dates, GVC names and ISO bank transaction codes">
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <ol class="steps">
+      <li>Download the installer (<code>…-setup.exe</code>) or the portable version (<code>…-portable.exe</code>, no installation) from the <a href="https://github.com/lkasdorf/SEPA-Validator/releases/latest">latest release</a>. Or install with WinGet:
+        <span class="cmd">winget install LeonKasdorf.SEPAValidator</span>
+      </li>
+      <li>Run it. The files are not code-signed yet, so Windows SmartScreen may warn: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+      <li>On first start, open <strong>Schemas…</strong> and import the XSD files as <code>.xsd</code> files, a folder or a <code>.zip</code>.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="faq-list">
+    <details>
+      <summary>Are my payment files uploaded anywhere?</summary>
+      <p>No. Payment files, statements and schemas are processed locally with libxml2 and never uploaded. The app connects to the internet only when you ask it to: for the update check, and when you click a link such as the online IBAN check, which opens in your browser.</p>
+    </details>
+    <details>
+      <summary>Where do I get the XSD schemas?</summary>
+      <p>From the official sources: <a href="https://www.iso20022.org/catalogue-of-iso-20022-messages">iso20022.org</a> for the ISO schemas, <a href="https://www.ebics.de/de/datenformate">ebics.de</a> for the German DK variants (including CCU, AXZ and camt) and <a href="https://www.six-group.com/en/products-services/banking-services/payment-standardization/standards/iso-20022.html">six-group.com</a> for the Swiss Payment Standards.</p>
+    </details>
+    <details>
+      <summary>Does it run on macOS or Linux?</summary>
+      <p>The desktop app is for Windows only. For Linux, macOS and WSL the repository contains bash scripts that validate files against the XSD schemas with <code>xmllint</code>. They are described in the <a href="https://github.com/lkasdorf/SEPA-Validator#cli-linux--macos--wsl">README</a>.</p>
+    </details>
+    <details>
+      <summary>What does it cost?</summary>
+      <p>Nothing. SEPA Validator is open source under the MIT license. The source code is on <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>.</p>
+    </details>
+    <details>
+      <summary>Do the DK usage rules apply to my files?</summary>
+      <p>They apply to SEPA credit transfers and direct debits sent to banks that follow the rules of the Deutsche Kreditwirtschaft. Swiss files and the DK subsets for urgent and foreign payments are not checked against them. If your bank is less strict, for example with unstructured addresses, you can switch off single groups of rules in the settings.</p>
+    </details>
+    <details>
+      <summary>I found a bug or miss a check. Where do I report it?</summary>
+      <p>As an <a href="https://github.com/lkasdorf/SEPA-Validator/issues">issue on GitHub</a>, in English or German. Please never attach real payment files.</p>
+    </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Project">
+      <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator/releases">Releases</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator/blob/master/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator/issues">Issues</a>
+      <a href="de/" hreflang="de" lang="de">Deutsch</a>
+    </nav>
+    <p>SEPA Validator is open source under the <a href="https://github.com/lkasdorf/SEPA-Validator/blob/master/LICENSE">MIT license</a>. It is an independent project and not affiliated with the European Payments Council, the Deutsche Kreditwirtschaft or any bank.</p>
+    <p>This page sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages; GitHub processes technical access data such as the IP address (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a>).</p>
+  </div>
+</footer>
+</body>
+</html>
