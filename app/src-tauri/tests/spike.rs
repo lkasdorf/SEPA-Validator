@@ -32,9 +32,7 @@ fn private_fixtures_present(paths: &[&PathBuf]) -> bool {
 #[test]
 fn valid_file_passes_schema() {
     let xsd = repo_root().join("xml_schema/pain.008.001.02.xsd");
-    let valid = repo_root().join(
-        "to_check/valid/20250410_MUSTERFIRMA_PAIN00800102.xml",
-    );
+    let valid = repo_root().join("to_check/valid/20250410_MUSTERFIRMA_PAIN00800102.xml");
 
     if !private_fixtures_present(&[&xsd, &valid]) {
         return;

@@ -1028,9 +1028,7 @@ mod tests {
 
     #[test]
     fn valid_fixture_is_ok() {
-        let f = repo_root().join(
-            "to_check/valid/20250410_MUSTERFIRMA_PAIN00800102.xml",
-        );
+        let f = repo_root().join("to_check/valid/20250410_MUSTERFIRMA_PAIN00800102.xml");
         if !f.exists() || !test_schema_dir().exists() {
             eprintln!("SKIP: fixture or schema dir absent");
             return;
