@@ -1,4 +1,4 @@
-# SEPA-Validator
+# SEPA Validator: check SEPA XML files (pain.001, pain.008, camt.053)
 
 Validate SEPA payment and bank statement XML files against ISO 20022 XSD schemas, and catch the mistakes the schema can't see.
 
@@ -15,7 +15,9 @@ Both validate with **libxml2**. Everything runs locally; no file leaves your mac
 
 The original PowerShell/WinForms tool was retired in favour of the desktop app. It is still available at tag [`v1.0.0`](https://github.com/lkasdorf/SEPA-Validator/tree/v1.0.0/windows).
 
-**Deutsch:** [Kurzbeschreibung auf Deutsch](#auf-deutsch)
+**Website:** [lkasdorf.github.io/SEPA-Validator](https://lkasdorf.github.io/SEPA-Validator/)
+
+**Deutsch:** [Kurzbeschreibung auf Deutsch](#auf-deutsch), [Webseite auf Deutsch](https://lkasdorf.github.io/SEPA-Validator/de/)
 
 ---
 
@@ -214,6 +216,7 @@ app/                    # Desktop app: Tauri + Rust + Svelte
   src-tauri/            #   Rust backend (libxml2 validation, plausibility checks, schema import, updater)
 scripts/                # Bash CLI validators, renaming helpers, release and notices tooling
 docs/                   # Screenshots and design notes
+site/                   # Project website (GitHub Pages), English and German
 xml_schema/             # Your XSD schema files (not included; download from the sources above)
 ```
 

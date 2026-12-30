@@ -112,6 +112,11 @@ Tauri v2 backend (Rust, `src-tauri/`) + Svelte 5/TypeScript/Vite frontend (`src/
   - The version has a single source: `"version"` in `app/src-tauri/tauri.conf.json`. Bump it with `node scripts/bump-version.mjs X.Y.Z`.
   - The full procedure, the environment and signing-key handling are in `RELEASING.md`.
 - **WinGet** (`winget.yml`, on release `released`): Komac (pinned, checksum checked) opens a PR at microsoft/winget-pkgs that updates `LeonKasdorf.SEPAValidator`. It needs the `WINGET_TOKEN` secret (classic token, `public_repo`) in the `winget` environment.
+- **Website** (`pages.yml`, on pushes to master that touch `site/`, the README screenshots or the icon): publishes `site/` to GitHub Pages at `https://lkasdorf.github.io/SEPA-Validator/` (English, `site/index.html`) and `/de/` (German, `site/de/index.html`).
+  - Plain HTML and one stylesheet, no build step, no scripts, nothing loaded from third parties. The two pages have the same structure; a change to one goes into the other.
+  - The workflow copies `docs/screenshot*.png` and the app icon into `assets/`, so `site/` alone has no images. To preview, repeat the "Assemble" step locally.
+  - The sitemap is `site/sitemap.txt`, because the PII guard rejects `.xml`.
+  - `site/assets/social-preview*.png` (1280x640) are the link preview images of the pages; the English one is also uploaded by hand as the repo's social preview (Settings → General).
 - `claude-review` (separate workflow) only posts a review comment; a green check does not always mean it reviewed.
 
 ## Conventions

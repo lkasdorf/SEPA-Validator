@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEPA-XML prüfen: pain.001, pain.008, camt.053 validieren (kostenlos)</title>
+<meta name="description" content="Kostenlose Windows-App (Open Source), die SEPA-XML-Dateien gegen die XSD-Schemas und die DK-Regeln prüft, bevor die Bank sie ablehnt. Alles läuft lokal.">
+<link rel="canonical" href="https://lkasdorf.github.io/SEPA-Validator/de/">
+<link rel="alternate" hreflang="en" href="https://lkasdorf.github.io/SEPA-Validator/">
+<link rel="alternate" hreflang="de" href="https://lkasdorf.github.io/SEPA-Validator/de/">
+<link rel="alternate" hreflang="x-default" href="https://lkasdorf.github.io/SEPA-Validator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SEPA Validator">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:url" content="https://lkasdorf.github.io/SEPA-Validator/de/">
+<meta property="og:title" content="SEPA Validator: SEPA-XML-Dateien prüfen, bevor die Bank sie ablehnt">
+<meta property="og:description" content="Kostenlose Windows-App (Open Source) für pain.001, pain.008 und camt.053. XSD-Prüfung, Plausibilität und DK-Regeln. Alles läuft lokal.">
+<meta property="og:image" content="https://lkasdorf.github.io/SEPA-Validator/assets/social-preview-de.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="SEPA Validator mit einer Lastschriftdatei, in der zwei Fehler und eine Warnung gefunden wurden">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="stylesheet" href="../assets/style.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "SEPA Validator",
+  "description": "Prüft SEPA-Zahlungsdateien und Kontoauszüge (pain.001, pain.008, camt.053) gegen die XSD-Schemas von ISO 20022, mit Plausibilitätsprüfungen und den Belegungsregeln der Deutschen Kreditwirtschaft.",
+  "url": "https://lkasdorf.github.io/SEPA-Validator/de/",
+  "image": "https://lkasdorf.github.io/SEPA-Validator/assets/social-preview-de.png",
+  "screenshot": "https://lkasdorf.github.io/SEPA-Validator/assets/screenshot-de.png",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Windows 10, Windows 11",
+  "inLanguage": ["de", "en"],
+  "isAccessibleForFree": true,
+  "license": "https://github.com/lkasdorf/SEPA-Validator/blob/master/LICENSE",
+  "downloadUrl": "https://github.com/lkasdorf/SEPA-Validator/releases/latest",
+  "codeRepository": "https://github.com/lkasdorf/SEPA-Validator",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "author": { "@type": "Person", "name": "Leon Kasdorf", "url": "https://github.com/lkasdorf" }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../assets/icon.png" alt="" width="30" height="30">SEPA Validator</a>
+    <nav aria-label="Seite">
+      <a href="#pruefungen">Prüfungen</a>
+      <a href="#formate">Formate</a>
+      <a href="#installation">Installation</a>
+      <a href="#fragen">Fragen</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>
+      <a class="lang" href="../" hreflang="en" lang="en">English</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap hero">
+  <h1>SEPA-XML-Dateien prüfen, bevor die Bank sie ablehnt</h1>
+  <p class="lead">SEPA Validator ist eine kostenlose Windows-App (Open Source). Sie prüft SEPA-Zahlungsdateien und Kontoauszüge im XML-Format gegen die offiziellen XSD-Schemas und findet Fehler, die das Schema nicht erkennt. Alles läuft lokal: Keine Datei verlässt den Rechner.</p>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/lkasdorf/SEPA-Validator/releases/latest">Download für Windows</a>
+    <a class="btn" href="https://github.com/lkasdorf/SEPA-Validator">Quelltext auf GitHub</a>
+  </div>
+  <p class="meta">Windows 10 und 11, MIT-Lizenz. Mit WinGet: <code>winget install LeonKasdorf.SEPAValidator</code></p>
+  <figure class="shot">
+    <img src="../assets/screenshot-de.png" width="3120" height="1600" alt="SEPA Validator mit einer Lastschriftdatei, in der zwei Fehler und eine Warnung gefunden wurden; der gewählte Fehler ist im XML markiert">
+    <figcaption>Eine Lastschriftdatei (pain.008) mit zwei Fehlern und einer Warnung. Der gewählte Fehler ist im XML markiert.</figcaption>
+  </figure>
+</div>
+
+<section id="pruefungen">
+  <div class="wrap">
+    <h2>Was die App prüft</h2>
+    <p class="intro">Eine Datei kann dem Schema entsprechen und trotzdem von der Bank abgelehnt werden. Die App prüft zuerst gegen das Schema und danach alles, was ein Schema nicht ausdrücken kann.</p>
+    <div class="grid">
+      <div class="card">
+        <h3>Prüfung gegen das XSD-Schema</h3>
+        <p>Überweisungen und Lastschriften (pain.001, pain.008), Statusmeldungen (pain.002), Storno-Aufträge (pain.007), Kontoauszüge und Umsatzmeldungen (camt.052, camt.053, camt.054). Werte werden genau so geprüft, wie sie in der Datei stehen. Ein Leerzeichen in der IBAN oder ein leeres <code>&lt;Nm&gt;&lt;/Nm&gt;</code> fällt deshalb auf.</p>
+      </div>
+      <div class="card">
+        <h3>Das passende Schema je Datei</h3>
+        <p>Die Deutsche Kreditwirtschaft (DK) hat für pain.001.001.09 drei Varianten mit demselben Namespace: SEPA, Eilüberweisung (CCU) und Auslandszahlung (AXZ). Die App erkennt die Variante am Inhalt. Schweizer Dateien (Swiss Payment Standards) erkennt sie an der IBAN des Auftraggebers.</p>
+      </div>
+      <div class="card">
+        <h3>Plausibilität</h3>
+        <ul>
+          <li>Anzahl (<code>NbOfTxs</code>) und Kontrollsumme (<code>CtrlSum</code>) gegen die tatsächlichen Buchungen</li>
+          <li>IBAN-Prüfziffer (Mod 97)</li>
+          <li>Ausführungs- oder Fälligkeitsdatum in der Vergangenheit</li>
+          <li>Doppelte EndToEndIds</li>
+          <li>Mandatsdatum nach dem Fälligkeitsdatum</li>
+          <li>Dieselbe <code>MsgId</code> in mehreren Dateien</li>
+          <li>Kontoauszüge: Anfangssaldo plus Buchungen muss den Schlusssaldo ergeben</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Belegungsregeln der DK</h3>
+        <p>Regeln für SEPA-Überweisungen und SEPA-Lastschriften, die das Schema zulässt, die Banken aber ablehnen. Die App meldet sie als Fehler:</p>
+        <ul>
+          <li>Zeichen außerhalb des erlaubten Zeichensatzes</li>
+          <li>Schrägstriche am Anfang oder Ende von Referenzen</li>
+          <li>CORE- und B2B-Lastschriften in einer Datei gemischt</li>
+          <li>Gläubiger-ID mit falscher Prüfziffer</li>
+          <li>Namen über 70 Zeichen, Adressen ohne Ort und Land</li>
+          <li>Konten ohne IBAN</li>
+          <li>Mandatsänderungen: <code>SMNDA</code> zusammen mit der alten BIC (<code>OrgnlDbtrAgt</code>)</li>
+        </ul>
+        <p>Einzelne Regelgruppen lassen sich in den Einstellungen abschalten.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="meldungen">
+  <div class="wrap">
+    <h2>Verständliche Meldungen mit Hinweis und Zeilennummer</h2>
+    <p class="intro">Jede Fundstelle steht mit ihrer Zeile im Protokoll. Ein Klick springt zur Zeile im formatierten XML. Meldungen und Hinweise gibt es auf Deutsch und Englisch, nur die Rohmeldungen der XSD-Prüfung bleiben englisch. So sehen Meldungen der App aus:</p>
+    <ul class="log">
+      <li>
+        <span class="badge err">Fehler</span>
+        <div><p class="msg" lang="en">Element 'InstdAmt': '89,90' is not a valid value of the atomic type 'ActiveOrHistoricCurrencyAndAmount_SimpleType'.</p><p class="hint">Einen Punkt als Dezimaltrennzeichen verwenden, z. B. 89.90.</p></div>
+        <span class="line">Z. 90</span>
+      </li>
+      <li>
+        <span class="badge err">Fehler</span>
+        <div><p class="msg">Ustrd enthält Zeichen außerhalb des DK-Zeichensatzes: '€' (DK-Regeln).</p><p class="hint">Erlaubt sind a-z, A-Z, 0-9, Leerzeichen und ' : ? , - ( + . ) /. Banken akzeptieren auch Ä Ö Ü ä ö ü ß &amp; * $ %. Andere Zeichen können sie ersetzen oder die Datei ablehnen.</p></div>
+        <span class="line">Z. 113</span>
+      </li>
+      <li>
+        <span class="badge err">Fehler</span>
+        <div><p class="msg">Gläubiger-ID 'DE97ZZZ09999999999' hat ein falsches Format oder falsche Prüfziffern (DK-Regeln).</p><p class="hint">Eine Gläubiger-ID besteht aus dem Ländercode, 2 Prüfziffern (MOD 97-10 über den nationalen Teil und den Ländercode), einer 3-stelligen Geschäftsbereichskennung aus Buchstaben oder Ziffern (meist ZZZ) und der nationalen ID, z. B. DE98ZZZ09999999999.</p></div>
+        <span class="line">Z. 23</span>
+      </li>
+      <li>
+        <span class="badge warn">Warnung</span>
+        <div><p class="msg">Die IBAN-Prüfziffern sind falsch (Mod-97-Prüfung fehlgeschlagen); vermutlich ein Tippfehler.</p><p class="hint">Die IBAN mit den Angaben des Kontoinhabers vergleichen.</p></div>
+        <span class="line">Z. 139</span>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section id="formate">
+  <div class="wrap">
+    <h2>Unterstützte SEPA- und ISO-20022-Formate</h2>
+    <p class="intro">Die XSD-Schemas dürfen nicht mitgeliefert werden. Sie werden einmalig im Dialog „Schemas“ importiert; die Bezugsquellen stehen unter <a href="#fragen">Fragen</a>.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th scope="col">Format</th><th scope="col">Beschreibung</th></tr></thead>
+      <tbody>
+        <tr><td>pain.001.001.03 / .09</td><td>Überweisungen, auch die DK-Varianten CCU und AXZ</td></tr>
+        <tr><td>pain.008.001.02 / .08</td><td>Lastschriften (CORE und B2B)</td></tr>
+        <tr><td>pain.002.001.10</td><td>Statusmeldungen</td></tr>
+        <tr><td>pain.007.001.09</td><td>Storno-Aufträge</td></tr>
+        <tr><td>camt.052.001.08</td><td>Untertägige Kontoinformation</td></tr>
+        <tr><td>camt.053.001.08</td><td>Kontoauszug</td></tr>
+        <tr><td>camt.054.001.08</td><td>Soll- und Habenavis</td></tr>
+        <tr><td>pain.001.001.09.ch.03</td><td>Schweizer Überweisung (Swiss Payment Standards)</td></tr>
+        <tr><td>pain.008.001.02.ch.03 / .chsdd.02</td><td>Schweizer Lastschriften</td></tr>
+        <tr><td>container.nnn.001.GBIC4 / GBIC5</td><td>DK-Container</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section id="kontoauszuege">
+  <div class="wrap">
+    <h2>Kontoauszüge im Format camt.053 lesen und testen</h2>
+    <p class="intro">Bei Kontoauszügen zeigt die App Konto, Zeitraum, Salden und Summen. Die Umsatzliste hat eine Zeile je Buchung mit Buchungsdatum, Geschäftsvorfallcode (GVC) und ISO-Code und lässt sich als CSV für Excel exportieren. <strong>Kontoauszug erzeugen</strong> macht aus einer pain.001- oder pain.008-Datei synthetische camt.053-Kontoauszüge, als hätte die Bank die Datei gebucht. Damit lassen sich Kontoauszugs-Importe testen.</p>
+    <img class="panel-img" src="../assets/screenshot-statement.png" width="1720" height="520" loading="lazy" alt="Die Umsatzliste eines camt.053-Kontoauszugs mit Buchungsdatum, GVC-Namen und ISO-Codes (englische Oberfläche)">
+  </div>
+</section>
+
+<section id="installation">
+  <div class="wrap">
+    <h2>Installation</h2>
+    <ol class="steps">
+      <li>Den Installer (<code>…-setup.exe</code>) oder die portable Version (<code>…-portable.exe</code>, ohne Installation) aus dem <a href="https://github.com/lkasdorf/SEPA-Validator/releases/latest">aktuellen Release</a> herunterladen. Alternativ über WinGet installieren:
+        <span class="cmd">winget install LeonKasdorf.SEPAValidator</span>
+      </li>
+      <li>Starten. Die Dateien sind noch nicht signiert, daher warnt Windows SmartScreen eventuell: <strong>Weitere Informationen</strong> wählen, dann <strong>Trotzdem ausführen</strong>.</li>
+      <li>Beim ersten Start unter <strong>Schemas…</strong> die XSD-Dateien importieren, als einzelne <code>.xsd</code>-Dateien, als Ordner oder als <code>.zip</code>.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="fragen">
+  <div class="wrap">
+    <h2>Fragen</h2>
+    <div class="faq-list">
+    <details>
+      <summary>Werden meine Zahlungsdateien irgendwohin hochgeladen?</summary>
+      <p>Nein. Zahlungsdateien, Kontoauszüge und Schemas verarbeitet die App lokal mit libxml2 und lädt sie nie hoch. Sie verbindet sich nur auf Wunsch mit dem Internet: bei der Suche nach Updates und bei einem Klick auf einen Link wie die Online-Prüfung einer IBAN, der sich im Browser öffnet.</p>
+    </details>
+    <details>
+      <summary>Woher bekomme ich die XSD-Schemas?</summary>
+      <p>Von den offiziellen Quellen: <a href="https://www.ebics.de/de/datenformate">ebics.de</a> für die Varianten der Deutschen Kreditwirtschaft (auch CCU, AXZ und camt), <a href="https://www.iso20022.org/catalogue-of-iso-20022-messages">iso20022.org</a> für die ISO-Schemas und <a href="https://www.six-group.com/en/products-services/banking-services/payment-standardization/standards/iso-20022.html">six-group.com</a> für die Swiss Payment Standards.</p>
+    </details>
+    <details>
+      <summary>Läuft die App auf macOS oder Linux?</summary>
+      <p>Die Desktop-App gibt es nur für Windows. Für Linux, macOS und WSL enthält das Repository Bash-Skripte, die Dateien mit <code>xmllint</code> gegen die XSD-Schemas prüfen. Die <a href="https://github.com/lkasdorf/SEPA-Validator#cli-linux--macos--wsl">README</a> beschreibt sie (auf Englisch).</p>
+    </details>
+    <details>
+      <summary>Was kostet die App?</summary>
+      <p>Nichts. SEPA Validator ist Open Source unter der MIT-Lizenz. Der Quelltext liegt auf <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>.</p>
+    </details>
+    <details>
+      <summary>Gelten die DK-Regeln für meine Dateien?</summary>
+      <p>Sie gelten für SEPA-Überweisungen und SEPA-Lastschriften an Banken, die den Regeln der Deutschen Kreditwirtschaft folgen. Schweizer Dateien und die DK-Varianten für Eil- und Auslandszahlungen prüft die App nicht dagegen. Ist die eigene Bank weniger streng, etwa bei unstrukturierten Adressen, lassen sich einzelne Regelgruppen in den Einstellungen abschalten.</p>
+    </details>
+    <details>
+      <summary>Ich habe einen Fehler gefunden oder vermisse eine Prüfung. Wo melde ich das?</summary>
+      <p>Als <a href="https://github.com/lkasdorf/SEPA-Validator/issues">Issue auf GitHub</a>, gerne auf Deutsch. Bitte nie echte Zahlungsdateien anhängen.</p>
+    </details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Projekt">
+      <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator/releases">Releases</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator/blob/master/CHANGELOG.md">Änderungen</a>
+      <a href="https://github.com/lkasdorf/SEPA-Validator/issues">Issues</a>
+      <a href="../" hreflang="en" lang="en">English</a>
+    </nav>
+    <p>SEPA Validator ist Open Source unter der <a href="https://github.com/lkasdorf/SEPA-Validator/blob/master/LICENSE">MIT-Lizenz</a>. Das Projekt ist unabhängig und steht in keiner Verbindung zum European Payments Council, zur Deutschen Kreditwirtschaft oder zu einer Bank.</p>
+    <p>Diese Seite setzt keine Cookies und lädt nichts von Dritten. Sie liegt bei GitHub Pages; GitHub verarbeitet dabei technische Zugriffsdaten wie die IP-Adresse (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub, englisch</a>).</p>
+  </div>
+</footer>
+</body>
+</html>
