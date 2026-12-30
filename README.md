@@ -4,7 +4,7 @@ Validate SEPA payment and bank statement XML files against ISO 20022 XSD schemas
 
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-blue) ![Tauri](https://img.shields.io/badge/Tauri-Rust%20%2B%20Svelte-24C8DB) ![License](https://img.shields.io/badge/License-MIT-green) [![Latest release](https://img.shields.io/github/v/release/lkasdorf/SEPA-Validator)](https://github.com/lkasdorf/SEPA-Validator/releases/latest) [![CI](https://github.com/lkasdorf/SEPA-Validator/actions/workflows/ci.yml/badge.svg)](https://github.com/lkasdorf/SEPA-Validator/actions/workflows/ci.yml)
 
-![SEPA Validator showing a camt.053 statement in the Transactions tab, with GVC names and ISO bank transaction codes](docs/screenshot.png)
+![SEPA Validator showing a direct debit file with two errors and a warning; the selected error is highlighted in the XML viewer](docs/screenshot.png)
 
 This repository contains:
 
@@ -23,23 +23,25 @@ The original PowerShell/WinForms tool was retired in favour of the desktop app. 
 
 **SEPA-XML-Dateien prüfen, bevor die Bank sie ablehnt.** SEPA Validator ist eine kostenlose Windows-App (Open Source, MIT-Lizenz), die SEPA-Zahlungsdateien und Kontoauszüge im XML-Format gegen die offiziellen XSD-Schemas prüft. Zusätzlich findet sie Fehler, die das Schema nicht erkennt. Alles läuft lokal: Keine Datei verlässt den Rechner.
 
+![SEPA Validator mit einer Lastschriftdatei, in der zwei Fehler und eine Warnung gefunden wurden; der gewählte Fehler ist im XML markiert](docs/screenshot-de.png)
+
 **Was die App prüft**
 
 - **Überweisungen und Lastschriften** (pain.001, pain.008), Statusmeldungen (pain.002), Storno-Aufträge (pain.007) sowie **Kontoauszüge und Umsatzmeldungen** (camt.052, camt.053, camt.054).
 - **Das passende Schema je Datei:** Die Deutsche Kreditwirtschaft hat für pain.001.001.09 drei Varianten mit demselben Namespace (SEPA, Eilüberweisung CCU, Auslandszahlung AXZ). Die App erkennt die Variante am Inhalt. Schweizer Dateien (Swiss Payment Standards) erkennt sie an der IBAN des Auftraggebers.
 - **Plausibilität**, die kein XSD abdeckt: Anzahl und Kontrollsumme gegen die tatsächlichen Buchungen, IBAN-Prüfziffer, Ausführungs- oder Fälligkeitsdatum in der Vergangenheit, doppelte EndToEndIds, Mandatsdatum nach dem Fälligkeitsdatum, dieselbe MsgId in mehreren Dateien. Bei Kontoauszügen: Anfangssaldo plus Buchungen muss den Schlusssaldo ergeben.
 - **DK-Belegungsrichtlinien** für SEPA-Überweisungen und -Lastschriften, die das Schema zulässt, die Banken aber ablehnen, als Fehler: z. B. Zeichensatz, Schrägstriche in Referenzen, CORE und B2B gemischt, Gläubiger-ID mit falscher Prüfziffer, Namen über 70 Zeichen, Adressen ohne Ort und Land, Konten ohne IBAN oder bei Mandatsänderungen `SMNDA` zusammen mit der alten BIC (`OrgnlDbtrAgt`).
-- **Verständliche Meldungen mit Hinweis**, z. B. „Use a dot as the decimal separator“. Ein Klick auf einen Fehler springt zur Zeile im formatierten XML.
+- **Verständliche Meldungen mit Hinweis**, z. B. „Einen Punkt als Dezimaltrennzeichen verwenden, z. B. 1250.00.“ Ein Klick auf einen Fehler springt zur Zeile im formatierten XML.
 
 **Außerdem:** Übersicht über Auftraggeber, Zahlungsblöcke und Summen; Umsatzliste mit GVC-Namen (nach Import der DK-Tabelle) und CSV-Export für Excel; Bearbeiten im Viewer (gespeichert wird immer eine Kopie); synthetische camt.053-Kontoauszüge aus einer Zahlungsdatei, um Kontoauszugs-Importe zu testen.
 
 **Installation**
 
-1. Unter [**Releases**](https://github.com/lkasdorf/SEPA-Validator/releases/latest) den Installer (`…-setup.exe`) oder die portable Version (`…-portable.exe`, ohne Installation) herunterladen.
+1. Unter [**Releases**](https://github.com/lkasdorf/SEPA-Validator/releases/latest) den Installer (`…-setup.exe`) oder die portable Version (`…-portable.exe`, ohne Installation) herunterladen. Alternativ über WinGet installieren: `winget install LeonKasdorf.SEPAValidator`. WinGet kann einige Versionen zurückliegen; die installierte App aktualisiert sich dann über **☰ → Nach Updates suchen…** selbst.
 2. Starten. Die Dateien sind noch nicht signiert, daher warnt Windows SmartScreen eventuell: **Weitere Informationen → Trotzdem ausführen**.
 3. Beim ersten Start unter **Schemas…** die XSD-Dateien importieren. Sie dürfen nicht mitgeliefert werden; Bezugsquellen wie [ebics.de](https://www.ebics.de/de/datenformate) stehen unter [Obtaining XSD schemas](#obtaining-xsd-schemas).
 
-Die Oberfläche ist englisch. Fehler und Wünsche gerne als [Issue](https://github.com/lkasdorf/SEPA-Validator/issues), auch auf Deutsch.
+Die Oberfläche und die Meldungen gibt es auf Deutsch und Englisch. Die App folgt der Anzeigesprache von Windows; unter **☰ → Einstellungen…** lässt sich die Sprache festlegen. Fehler und Wünsche gerne als [Issue](https://github.com/lkasdorf/SEPA-Validator/issues), auch auf Deutsch.
 
 ---
 
@@ -87,11 +89,15 @@ A native Windows application that validates one or many files at once and lets y
 - **Schemas… dialog.** Import the XSDs as `.xsd` files, a folder or a `.zip`, and see which are present. It also imports the DK GVC mapping table (`.xlsx`) for the GVC names. Neither is **bundled** (see below).
 - **Export and convenience.** TXT/CSV export, light/dark theme, drag & drop, a Help/About menu with third-party licenses, and a built-in **auto-updater**.
 
+![The Transactions tab with a camt.053 statement: booking dates, GVC names and ISO bank transaction codes](docs/screenshot-statement.png)
+
 ### Install
 
 1. Download the latest release from the [**Releases**](https://github.com/lkasdorf/SEPA-Validator/releases/latest) page:
    - `SEPA-Validator-<version>-windows-x64-setup.exe` (installer), or
    - `SEPA-Validator-<version>-windows-x64-portable.exe` (single standalone executable, no installation).
+
+   Or install it with WinGet: `winget install LeonKasdorf.SEPAValidator`. WinGet can be a few versions behind the latest release; the installed app then updates itself (step 3).
 2. Run it. It needs the Microsoft **WebView2** runtime, which is preinstalled on current Windows 10/11. The executables are not code-signed yet, so SmartScreen may warn: choose **More info → Run anyway**.
 3. To update, use **☰ → Check for Updates**. The installed app updates itself. The portable version offers the new portable file to download, so it never installs a second copy.
 
@@ -207,7 +213,7 @@ app/                    # Desktop app: Tauri + Rust + Svelte
   src/                  #   Svelte/TypeScript frontend
   src-tauri/            #   Rust backend (libxml2 validation, plausibility checks, schema import, updater)
 scripts/                # Bash CLI validators, renaming helpers, release and notices tooling
-docs/                   # Screenshot and design notes
+docs/                   # Screenshots and design notes
 xml_schema/             # Your XSD schema files (not included; download from the sources above)
 ```
 
