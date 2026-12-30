@@ -1,0 +1,66 @@
+<!--
+{
+  "id": "core-b2b",
+  "lang": "en",
+  "order": 7,
+  "slug": "core-and-b2b-mixed",
+  "title": "CORE and B2B mixed in one pain.008: the local instrument (LclInstrm)",
+  "description": "A SEPA direct debit file must not mix core (CORE) and business-to-business (B2B) direct debits. What LclInstrm may contain and how to split the file.",
+  "heading": "CORE and B2B mixed in one direct debit file",
+  "summary": "Core and B2B direct debits in one file, or a value LclInstrm does not allow."
+}
+-->
+  <p class="lead">In a direct debit file (pain.008) the element <code>LclInstrm</code> sets the type of direct debit: <code>CORE</code> for the SEPA core direct debit, <code>B2B</code> for the SEPA business-to-business direct debit. Under the usage rules of the German Banking Industry Committee (Deutsche Kreditwirtschaft, DK) a file may contain only one of the two.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <ul class="log">
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">LclInstrm B2B is mixed with CORE (line 24); one pain.008 must not mix CORE and B2B direct debits (DK rules).</p><p class="hint">Put CORE and B2B direct debits in separate files.</p></div>
+      <span class="line">L118</span>
+    </li>
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">LclInstrm Cd 'COR1' is not allowed; a SEPA direct debit is Cd CORE or B2B (DK rules).</p><p class="hint">Use CORE for SEPA core direct debits and B2B for business-to-business ones.</p></div>
+      <span class="line">L24</span>
+    </li>
+  </ul>
+  <p>The first message names both places: the line with the differing value and the line where the other type first occurs.</p>
+
+  <h2>Why the schema does not catch it</h2>
+  <p>The schema checks each payment block (<code>PmtInf</code>) by itself. One block with <code>CORE</code> followed by one with <code>B2B</code> breaks no schema rule. The requirement applies to the file as a whole and is therefore only in the DK rules.</p>
+
+  <h2>Example</h2>
+  <pre><code>&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;FEES-CONSUMERS&lt;/PmtInfId&gt;
+  &lt;PmtTpInf&gt;
+    &lt;SvcLvl&gt;&lt;Cd&gt;SEPA&lt;/Cd&gt;&lt;/SvcLvl&gt;
+    &lt;LclInstrm&gt;&lt;Cd&gt;CORE&lt;/Cd&gt;&lt;/LclInstrm&gt;
+    &lt;SeqTp&gt;RCUR&lt;/SeqTp&gt;
+  &lt;/PmtTpInf&gt;
+  …
+&lt;/PmtInf&gt;
+&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;FEES-COMPANIES&lt;/PmtInfId&gt;
+  &lt;PmtTpInf&gt;
+    &lt;SvcLvl&gt;&lt;Cd&gt;SEPA&lt;/Cd&gt;&lt;/SvcLvl&gt;
+    &lt;LclInstrm&gt;&lt;Cd&gt;B2B&lt;/Cd&gt;&lt;/LclInstrm&gt;
+    &lt;SeqTp&gt;RCUR&lt;/SeqTp&gt;
+  &lt;/PmtTpInf&gt;
+  …
+&lt;/PmtInf&gt;</code></pre>
+
+  <h2>How to fix it</h2>
+  <p>Write the direct debits into two files by type, each with its own group header, its own <code>MsgId</code> and its own control values. The type of a direct debit follows from its mandate. The assignment therefore belongs to the mandate in the master data.</p>
+
+  <h2>For credit transfers</h2>
+  <p>In a SEPA credit transfer (pain.001) the app allows only <code>INST</code> in <code>LclInstrm</code>, for an instant payment. A normal credit transfer has no such element:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">LclInstrm Cd 'CORE' is not allowed in a SEPA credit transfer; only Cd INST (instant payment) is (DK rules).</p><p class="hint">Leave out LclInstrm for a normal SEPA credit transfer.</p></div>
+      <span class="line">L21</span>
+    </li>
+  </ul>
+
+  <p class="note">In the settings the messages belong to the group "Payment type and levels".</p>

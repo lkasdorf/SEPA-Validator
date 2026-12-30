@@ -1,0 +1,58 @@
+<!--
+{
+  "id": "decimal-comma-amount",
+  "lang": "de",
+  "order": 5,
+  "slug": "betrag-komma-nachkommastellen",
+  "title": "Betrag mit Komma in der SEPA-Datei: InstdAmt richtig schreiben",
+  "description": "Ein Komma als Dezimaltrennzeichen macht eine SEPA-XML-Datei ungültig. So sehen Beträge in InstdAmt und CtrlSum richtig aus und diese Grenzen gelten nach den DK-Regeln.",
+  "heading": "Betrag mit Komma oder zu vielen Nachkommastellen",
+  "summary": "Dezimalkomma, Tausenderpunkt, mehr als zwei Nachkommastellen oder 0,00 EUR."
+}
+-->
+  <p class="lead">Beträge stehen in SEPA-Dateien mit einem Punkt als Dezimaltrennzeichen und ohne Tausendertrennzeichen: <code>1250.00</code>, nicht <code>1.250,00</code>. Die deutsche Schreibweise gelangt oft über einen Export aus einer Tabellenkalkulation in die Datei.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Ein Komma im Betrag verstößt gegen das XSD-Schema. Die Rohmeldung der Schemaprüfung bleibt englisch, die App ergänzt einen Hinweis mit dem richtig geschriebenen Wert:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">Element 'InstdAmt': '1.250,00' is not a valid value of the atomic type 'ActiveOrHistoricCurrencyAndAmount_SimpleType'.</p><p class="hint">Einen Punkt als Dezimaltrennzeichen verwenden, z. B. 1250.00.</p></div>
+      <span class="line">Z. 52</span>
+    </li>
+  </ul>
+  <p>Andere Fehler im Betrag lässt das ISO-Schema durch. Die App meldet sie nach den Belegungsregeln der Deutschen Kreditwirtschaft (DK):</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">InstdAmt 10.505 hat mehr als 2 Nachkommastellen (DK-Regeln).</p><p class="hint">SEPA-Beträge haben höchstens 2 Nachkommastellen, z. B. 10.50.</p></div>
+      <span class="line">Z. 77</span>
+    </li>
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">InstdAmt 0.00 liegt außerhalb von 0.01 bis 999999999.99 (DK-Regeln).</p><p class="hint">Ein SEPA-Betrag ist mindestens 0,01 EUR und höchstens 999.999.999,99 EUR.</p></div>
+      <span class="line">Z. 102</span>
+    </li>
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">InstdAmt ist in USD; SEPA-Lastschriften lauten auf EUR (DK-Regeln).</p><p class="hint">SEPA-Lastschriften nur in EUR einziehen.</p></div>
+      <span class="line">Z. 127</span>
+    </li>
+  </ul>
+
+  <h2>Die Regeln</h2>
+  <ul>
+    <li>Punkt als Dezimaltrennzeichen, kein Tausendertrennzeichen.</li>
+    <li>Höchstens zwei Nachkommastellen, auch in der Kontrollsumme <code>CtrlSum</code>.</li>
+    <li>Mindestens 0,01 EUR und höchstens 999.999.999,99 EUR je Transaktion.</li>
+    <li>Bei Lastschriften (pain.008) nur die Währung EUR.</li>
+  </ul>
+
+  <h2>Beispiel</h2>
+  <pre><code>&lt;InstdAmt Ccy="EUR"&gt;1.250,00&lt;/InstdAmt&gt;   falsch
+&lt;InstdAmt Ccy="EUR"&gt;1250.00&lt;/InstdAmt&gt;    richtig</code></pre>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Den Export so einstellen, dass er Beträge unabhängig von der Sprache des Rechners mit Punkt und zwei Nachkommastellen schreibt. Beträge mit mehr Nachkommastellen entstehen meist durch ungerundete Rechenergebnisse und gehören vor dem Schreiben gerundet. Nach einer Korrektur der Beträge müssen <code>CtrlSum</code> im Dateikopf und im Zahlungsblock wieder zur Summe passen.</p>
+
+  <p class="note">Die DK-Meldungen gelten für SEPA-Überweisungen und SEPA-Lastschriften, die Meldung zur Währung nur für Lastschriften. In den Einstellungen gehören sie zur Gruppe „Beträge und Namen“.</p>

@@ -1,0 +1,50 @@
+<!--
+{
+  "id": "date-in-the-past",
+  "lang": "de",
+  "order": 8,
+  "slug": "ausfuehrungsdatum-vergangenheit",
+  "title": "Ausführungsdatum in der Vergangenheit: ReqdExctnDt und ReqdColltnDt",
+  "description": "Das Ausführungs- oder Einzugsdatum einer SEPA-Datei liegt in der Vergangenheit? Was Banken damit tun, was 1999-01-01 bedeutet und wie man es vor dem Einreichen bemerkt.",
+  "heading": "Ausführungs- oder Einzugsdatum liegt in der Vergangenheit",
+  "summary": "ReqdExctnDt oder ReqdColltnDt ist beim Einreichen schon vorbei."
+}
+-->
+  <p class="lead">Eine Überweisungsdatei (pain.001) nennt in <code>ReqdExctnDt</code> den Tag, an dem die Bank die Zahlung ausführen soll. Eine Lastschriftdatei (pain.008) nennt in <code>ReqdColltnDt</code> den Tag des Einzugs. Wird die Datei später eingereicht als geplant, liegt dieses Datum schon in der Vergangenheit.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Die App vergleicht jedes der beiden Daten mit dem heutigen Datum. Jeder betroffene Zahlungsblock bekommt eine eigene Warnung:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">Das gewünschte Ausführungsdatum 2026-12-18 liegt in der Vergangenheit.</p><p class="hint">Banken lehnen Daten in der Vergangenheit ab oder verschieben sie auf den nächsten Geschäftstag; vor dem Einreichen prüfen.</p></div>
+      <span class="line">Z. 22</span>
+    </li>
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">Das gewünschte Einzugsdatum 2026-12-18 liegt in der Vergangenheit.</p><p class="hint">Banken lehnen Daten in der Vergangenheit ab oder verschieben sie auf den nächsten Geschäftstag; vor dem Einreichen prüfen.</p></div>
+      <span class="line">Z. 27</span>
+    </li>
+  </ul>
+
+  <h2>Warum das Schema den Fehler nicht findet</h2>
+  <p>Für das XSD-Schema ist jedes gültige Kalenderdatum richtig. Das Schema kennt das heutige Datum nicht. Eine Datei, die heute in Ordnung ist, bekommt die Warnung deshalb nächste Woche, ohne dass sich an ihr etwas geändert hat.</p>
+
+  <h2>Die Ausnahme 1999-01-01</h2>
+  <p>Das Datum <code>1999-01-01</code> meldet die App nicht. Nach der Konvention der Deutschen Kreditwirtschaft (DK) steht es für „so bald wie möglich“.</p>
+
+  <h2>Beispiel</h2>
+  <pre><code>&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;LOEHNE-2026-12&lt;/PmtInfId&gt;
+  …
+  &lt;ReqdExctnDt&gt;
+    &lt;Dt&gt;2026-12-18&lt;/Dt&gt;
+  &lt;/ReqdExctnDt&gt;
+  …
+&lt;/PmtInf&gt;</code></pre>
+  <p>In den älteren Formatversionen steht das Datum direkt in <code>ReqdExctnDt</code>, ohne das Element <code>Dt</code>.</p>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die Datei mit einem neuen Datum erzeugen. Eine Datei, die länger liegt, etwa bis zur Freigabe, lohnt eine zweite Prüfung kurz vor dem Einreichen.</p>
+
+  <p class="note">Ein Datum von heute meldet die App nicht. Ob die Bank es noch annimmt, hängt von ihren Annahmezeiten ab, die die App nicht kennt. Als „heute“ gilt das Datum des Rechners, auf dem die App läuft.</p>

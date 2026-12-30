@@ -1,0 +1,61 @@
+<!--
+{
+  "id": "characters",
+  "lang": "de",
+  "order": 4,
+  "slug": "unerlaubte-zeichen",
+  "title": "Unerlaubte Zeichen in der SEPA-Datei: Zeichensatz und Schrägstriche",
+  "description": "Welche Zeichen eine SEPA-XML-Datei nach den DK-Regeln enthalten darf, was für Referenzen und IDs gilt und warum Schrägstriche am Anfang oder Ende ein Fehler sind.",
+  "heading": "Unerlaubte Zeichen und Schrägstriche in Referenzen",
+  "summary": "Zeichen außerhalb des DK-Zeichensatzes und Schrägstriche am Rand einer ID."
+}
+-->
+  <p class="lead">Eine SEPA-Datei ist in UTF-8 geschrieben und könnte technisch jedes Zeichen enthalten. Die Belegungsregeln der Deutschen Kreditwirtschaft (DK) erlauben aber nur einen kleinen Zeichensatz. Für Referenzen und IDs gilt eine noch engere Auswahl.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Die App prüft jeden Textwert der Datei und nennt die Zeichen, die nicht erlaubt sind:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">Ustrd enthält Zeichen außerhalb des DK-Zeichensatzes: '_', '@', '€' (DK-Regeln).</p><p class="hint">Erlaubt sind a-z, A-Z, 0-9, Leerzeichen und ' : ? , - ( + . ) /. Banken akzeptieren auch Ä Ö Ü ä ö ü ß &amp; * $ %. Andere Zeichen können sie ersetzen oder die Datei ablehnen.</p></div>
+      <span class="line">Z. 61</span>
+    </li>
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">MndtId enthält Zeichen, die in IDs nicht erlaubt sind: 'Ä' (DK-Regeln).</p><p class="hint">Referenzen und IDs erlauben nur a-z, A-Z, 0-9, Leerzeichen und ' : ? , - ( + . ) /.</p></div>
+      <span class="line">Z. 48</span>
+    </li>
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">EndToEndId 'RE-2027/0042/' darf nicht mit '/' beginnen oder enden und kein '//' enthalten (DK-Regeln).</p><p class="hint">Diese EPC-Regel (EPC230-15) gilt für alle Referenzen und IDs. Banken können die Datei ablehnen.</p></div>
+      <span class="line">Z. 44</span>
+    </li>
+  </ul>
+
+  <h2>Die Regeln</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Wo</th><th>Erlaubte Zeichen</th></tr></thead>
+    <tbody>
+      <tr><td>Alle Textfelder</td><td><code>a-z A-Z 0-9</code>, Leerzeichen und <code>' : ? , - ( + . ) /</code></td></tr>
+      <tr><td>Textfelder außer IDs, zum Beispiel Namen und Verwendungszweck</td><td>zusätzlich <code>Ä Ö Ü ä ö ü ß &amp; * $ %</code></td></tr>
+      <tr><td>IDs: <code>MsgId</code>, <code>PmtInfId</code>, <code>InstrId</code>, <code>EndToEndId</code>, <code>MndtId</code>, <code>OrgnlMndtId</code></td><td>kein <code>/</code> am Anfang oder Ende, kein <code>//</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Der Zeichensatz stammt aus Anlage 3 des DFÜ-Abkommens (Datenfernübertragung) der DK. Die Regel zu den Schrägstrichen hat der European Payments Council (EPC) festgelegt (EPC230-15).</p>
+
+  <h2>Warum das Schema den Fehler nicht findet</h2>
+  <p>Das ISO-Schema begrenzt bei den meisten Textfeldern nur die Länge. Ein Verwendungszweck mit Euro-Zeichen ist dort gültig.</p>
+
+  <h2>Beispiel</h2>
+  <pre><code>&lt;EndToEndId&gt;RE-2027/0042/&lt;/EndToEndId&gt;
+…
+&lt;Ustrd&gt;Rechnung_0042 @ 50 € Rabatt&lt;/Ustrd&gt;</code></pre>
+  <p>So erfüllt der Ausschnitt die Regeln:</p>
+  <pre><code>&lt;EndToEndId&gt;RE-2027/0042&lt;/EndToEndId&gt;
+…
+&lt;Ustrd&gt;Rechnung 0042, 50 EUR Rabatt&lt;/Ustrd&gt;</code></pre>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die Meldung nennt das Element und bis zu fünf der gefundenen Zeichen. Namen und Verwendungszwecke lassen sich in den Stammdaten oder beim Erzeugen der Datei umschreiben, etwa <code>e</code> statt <code>é</code> und <code>EUR</code> statt <code>€</code>. Bei IDs genügt es meist, den Schrägstrich am Rand zu entfernen oder durch einen Bindestrich zu ersetzen.</p>
+
+  <p class="note">Die App prüft diese Regeln bei SEPA-Überweisungen (pain.001) und SEPA-Lastschriften (pain.008), nicht bei Schweizer Dateien, Eilüberweisungen oder Auslandszahlungen. In den Einstellungen lassen sich die Gruppen „Zeichensatz“ und „Referenzen und IDs“ abschalten, wenn die eigene Bank mehr Zeichen annimmt.</p>

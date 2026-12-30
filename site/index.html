@@ -55,6 +55,7 @@
       <a href="#formats">Formats</a>
       <a href="#install">Install</a>
       <a href="#faq">Questions</a>
+      <a href="help/">Help</a>
       <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>
       <a class="lang" href="de/" hreflang="de" lang="de">Deutsch</a>
     </nav>
@@ -145,6 +146,25 @@
         <span class="line">L139</span>
       </li>
     </ul>
+  </div>
+</section>
+
+<section id="errors">
+  <div class="wrap">
+    <h2>Typical errors in SEPA files</h2>
+    <p class="intro">A file can match the schema and still fail at the bank. Each page explains one error with the message of the app and an example.</p>
+    <ul class="topics">
+      <li><a href="help/mandate-signature-date-in-the-future/">Mandate signature date is in the future</a><span>DtOfSgntr in the future, after the collection date or with a mistyped year.</span></li>
+      <li><a href="help/control-sum-number-of-transactions/">Control sum or number of transactions does not match</a><span>CtrlSum and NbOfTxs differ from the actual transactions.</span></li>
+      <li><a href="help/iban-check-digits-wrong/">IBAN with wrong check digits</a><span>Swapped digits in an IBAN that the schema does not notice.</span></li>
+      <li><a href="help/invalid-characters/">Invalid characters and slashes in references</a><span>Characters outside the DK character set and slashes at the edge of an ID.</span></li>
+      <li><a href="help/decimal-comma-in-amount/">Amount with a comma or too many decimal places</a><span>Decimal comma, thousands separator, more than two decimals or an amount of 0.00.</span></li>
+      <li><a href="help/creditor-identifier-check-digits/">Creditor identifier with a wrong format or check digits</a><span>The creditor identifier in CdtrSchmeId has a typo or the wrong structure.</span></li>
+      <li><a href="help/core-and-b2b-mixed/">CORE and B2B mixed in one direct debit file</a><span>Core and B2B direct debits in one file, or a value LclInstrm does not allow.</span></li>
+      <li><a href="help/execution-date-in-the-past/">Requested execution or collection date is in the past</a><span>ReqdExctnDt or ReqdColltnDt has already passed when the file is uploaded.</span></li>
+      <li><a href="help/postal-address-town-and-country/">Postal address without town and country</a><span>PstlAdr made of address lines only, without TwnNm and Ctry, or with more than two AdrLine.</span></li>
+    </ul>
+    <p class="more"><a href="help/">All help pages</a></p>
   </div>
 </section>
 

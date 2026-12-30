@@ -1,0 +1,50 @@
+<!--
+{
+  "id": "date-in-the-past",
+  "lang": "en",
+  "order": 8,
+  "slug": "execution-date-in-the-past",
+  "title": "Execution date in the past: ReqdExctnDt and ReqdColltnDt",
+  "description": "The requested execution or collection date of a SEPA file is in the past? What banks do with it, what 1999-01-01 means and how to notice it before uploading.",
+  "heading": "Requested execution or collection date is in the past",
+  "summary": "ReqdExctnDt or ReqdColltnDt has already passed when the file is uploaded."
+}
+-->
+  <p class="lead">A credit transfer file (pain.001) states in <code>ReqdExctnDt</code> the day the bank should execute the payment. A direct debit file (pain.008) states the collection day in <code>ReqdColltnDt</code>. If the file is uploaded later than planned, that date is already in the past.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <p>The app compares both dates with today's date. Each affected payment block gets its own warning:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">Requested execution date 2026-12-18 is in the past.</p><p class="hint">Banks reject past dates or move them to the next business day; check before uploading.</p></div>
+      <span class="line">L22</span>
+    </li>
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">Requested collection date 2026-12-18 is in the past.</p><p class="hint">Banks reject past dates or move them to the next business day; check before uploading.</p></div>
+      <span class="line">L27</span>
+    </li>
+  </ul>
+
+  <h2>Why the schema does not catch it</h2>
+  <p>For the XSD schema every valid calendar date is correct. The schema does not know today's date. A file that is fine today therefore gets the warning next week although nothing in it has changed.</p>
+
+  <h2>The exception 1999-01-01</h2>
+  <p>The app does not report the date <code>1999-01-01</code>. By the convention of the German Banking Industry Committee (Deutsche Kreditwirtschaft, DK) it stands for "as soon as possible".</p>
+
+  <h2>Example</h2>
+  <pre><code>&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;SALARIES-2026-12&lt;/PmtInfId&gt;
+  …
+  &lt;ReqdExctnDt&gt;
+    &lt;Dt&gt;2026-12-18&lt;/Dt&gt;
+  &lt;/ReqdExctnDt&gt;
+  …
+&lt;/PmtInf&gt;</code></pre>
+  <p>In the older format versions the date is directly in <code>ReqdExctnDt</code>, without the element <code>Dt</code>.</p>
+
+  <h2>How to fix it</h2>
+  <p>Generate the file again with a new date. A file that waits for a while, for example for approval, is worth a second check shortly before uploading.</p>
+
+  <p class="note">The app does not report today's date. Whether the bank still accepts it depends on its cut-off times, which the app does not know. "Today" is the date of the computer the app runs on.</p>

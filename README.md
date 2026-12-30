@@ -216,7 +216,7 @@ app/                    # Desktop app: Tauri + Rust + Svelte
   src-tauri/            #   Rust backend (libxml2 validation, plausibility checks, schema import, updater)
 scripts/                # Bash CLI validators, renaming helpers, release and notices tooling
 docs/                   # Screenshots and design notes
-site/                   # Project website (GitHub Pages), English and German
+site/                   # Project website (GitHub Pages), English and German; help pages in site/articles/
 xml_schema/             # Your XSD schema files (not included; download from the sources above)
 ```
 

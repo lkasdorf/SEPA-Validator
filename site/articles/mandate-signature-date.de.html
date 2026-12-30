@@ -1,0 +1,62 @@
+<!--
+{
+  "id": "mandate-signature-date",
+  "lang": "de",
+  "order": 1,
+  "slug": "unterschriftsdatum-mandat",
+  "title": "Mandat: Unterschriftsdatum in der Zukunft (DtOfSgntr) finden",
+  "description": "DtOfSgntr in einer SEPA-Lastschrift liegt in der Zukunft oder nach dem Einzug? Warum das Schema den Fehler durchlässt und wie er sich korrigieren lässt.",
+  "heading": "Unterschriftsdatum des Mandats liegt in der Zukunft",
+  "summary": "DtOfSgntr in der Zukunft, nach dem Einzug oder mit vertipptem Jahr."
+}
+-->
+  <p class="lead">In einer SEPA-Lastschrift (pain.008) nennt <code>DtOfSgntr</code> den Tag, an dem der Zahler das Mandat unterschrieben hat. Ein Datum in der Zukunft oder nach dem Einzug kann nicht stimmen. Das XSD-Schema bemerkt den Fehler trotzdem nicht.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Die App vergleicht jedes <code>DtOfSgntr</code> mit dem heutigen Datum und mit dem Einzugsdatum (<code>ReqdColltnDt</code>) des Zahlungsblocks. Jedes falsche Datum bekommt eine eigene Warnung mit seiner Zeile:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">Das Unterschriftsdatum des Mandats 2027-11-30 liegt in der Zukunft.</p><p class="hint">DtOfSgntr ist der Tag, an dem der Zahler das Mandat unterschrieben hat, und liegt deshalb vor dem Einzug. Das Datum mit dem Mandat abgleichen.</p></div>
+      <span class="line">Z. 94</span>
+    </li>
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">Das Unterschriftsdatum des Mandats 2026-12-20 liegt nach dem Einzugsdatum 2026-12-15.</p><p class="hint">DtOfSgntr ist der Tag, an dem der Zahler das Mandat unterschrieben hat, und liegt deshalb vor dem Einzug. Das Datum mit dem Mandat abgleichen.</p></div>
+      <span class="line">Z. 131</span>
+    </li>
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">Das Unterschriftsdatum des Mandats 0226-12-15 ist unplausibel alt.</p><p class="hint">Lastschriftmandate gab es vor den 1960er-Jahren nicht, das Jahr ist also vermutlich ein Tippfehler (z. B. 0226 statt 2026). Das Datum mit dem Mandat abgleichen.</p></div>
+      <span class="line">Z. 168</span>
+    </li>
+  </ul>
+
+  <h2>Warum das Schema den Fehler nicht findet</h2>
+  <p>Das Schema prüft bei <code>DtOfSgntr</code> nur die Form: ein gültiges Datum in der Schreibweise <code>JJJJ-MM-TT</code>. Auch <code>9999-12-31</code> oder <code>0226-12-15</code> sind in diesem Sinn gültig. Ob das Datum zum Einzug passt, kann ein XSD nicht ausdrücken. Die Datei gilt deshalb als schemakonform, obwohl die Angabe falsch ist.</p>
+
+  <h2>Beispiel</h2>
+  <p>Der Einzug ist für den 15.01.2027 angesetzt, das Mandat soll aber erst im November 2027 unterschrieben worden sein:</p>
+  <pre><code>&lt;ReqdColltnDt&gt;2027-01-15&lt;/ReqdColltnDt&gt;
+…
+&lt;MndtRltdInf&gt;
+  &lt;MndtId&gt;MANDAT-2305&lt;/MndtId&gt;
+  &lt;DtOfSgntr&gt;2027-11-30&lt;/DtOfSgntr&gt;
+&lt;/MndtRltdInf&gt;</code></pre>
+  <p>Richtig ist das Datum, das auf dem Mandat steht:</p>
+  <pre><code>&lt;MndtRltdInf&gt;
+  &lt;MndtId&gt;MANDAT-2305&lt;/MndtId&gt;
+  &lt;DtOfSgntr&gt;2025-06-02&lt;/DtOfSgntr&gt;
+&lt;/MndtRltdInf&gt;</code></pre>
+
+  <h2>Woher solche Daten kommen können</h2>
+  <ul>
+    <li>Ein Tippfehler im Jahr, etwa <code>0226</code> statt <code>2026</code>.</li>
+    <li>Ein Platzhalter wie <code>9999-12-31</code>, der nie durch das echte Datum ersetzt wurde.</li>
+    <li>Ein Programm, das statt des Mandatsdatums ein anderes Datum in das Feld schreibt.</li>
+  </ul>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Das Datum mit dem unterschriebenen Mandat abgleichen und in den Stammdaten korrigieren, aus denen die Datei entsteht. Wer nur die XML-Datei ändert, hat den Fehler in der nächsten Datei wieder. Ein altes Datum allein ist kein Fehler: Die App warnt erst bei einem Datum vor 1960.</p>
+
+  <p class="note">Die Meldung ist eine Warnung, kein Fehler: Die Datei bleibt schemakonform. Banken können eine solche Datei trotzdem ablehnen. Auch die Banking-Software, über die sie eingereicht wird, kann an dem Datum scheitern. Als „heute“ gilt das Datum des Rechners, auf dem die App läuft.</p>

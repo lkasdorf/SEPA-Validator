@@ -1,0 +1,58 @@
+<!--
+{
+  "id": "decimal-comma-amount",
+  "lang": "en",
+  "order": 5,
+  "slug": "decimal-comma-in-amount",
+  "title": "Decimal comma in a SEPA file: how to write InstdAmt",
+  "description": "A comma as the decimal separator makes a SEPA XML file invalid. How amounts in InstdAmt and CtrlSum are written and which limits the German DK rules set.",
+  "heading": "Amount with a comma or too many decimal places",
+  "summary": "Decimal comma, thousands separator, more than two decimals or an amount of 0.00."
+}
+-->
+  <p class="lead">Amounts in SEPA files use a dot as the decimal separator and no thousands separator: <code>1250.00</code>, not <code>1.250,00</code>. The German notation often gets into the file through an export from a spreadsheet.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <p>A comma in an amount violates the XSD schema. The app shows the raw schema message and adds a hint with the value written correctly:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">Element 'InstdAmt': '1.250,00' is not a valid value of the atomic type 'ActiveOrHistoricCurrencyAndAmount_SimpleType'.</p><p class="hint">Use a dot as the decimal separator, e.g. 1250.00.</p></div>
+      <span class="line">L52</span>
+    </li>
+  </ul>
+  <p>The ISO schema lets other amount errors pass. The app reports them under the usage rules of the German Banking Industry Committee (Deutsche Kreditwirtschaft, DK):</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">InstdAmt 10.505 has more than 2 decimal places (DK rules).</p><p class="hint">SEPA amounts have at most 2 decimal places, e.g. 10.50.</p></div>
+      <span class="line">L77</span>
+    </li>
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">InstdAmt 0.00 is outside 0.01 to 999999999.99 (DK rules).</p><p class="hint">A SEPA amount is at least 0.01 and at most 999,999,999.99 EUR.</p></div>
+      <span class="line">L102</span>
+    </li>
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">InstdAmt is in USD; SEPA direct debits are in EUR (DK rules).</p><p class="hint">Collect SEPA direct debits in EUR only.</p></div>
+      <span class="line">L127</span>
+    </li>
+  </ul>
+
+  <h2>The rules</h2>
+  <ul>
+    <li>A dot as the decimal separator, no thousands separator.</li>
+    <li>At most two decimal places, also in the control sum <code>CtrlSum</code>.</li>
+    <li>At least EUR 0.01 and at most EUR 999,999,999.99 per transaction.</li>
+    <li>For direct debits (pain.008) the currency EUR only.</li>
+  </ul>
+
+  <h2>Example</h2>
+  <pre><code>&lt;InstdAmt Ccy="EUR"&gt;1.250,00&lt;/InstdAmt&gt;   wrong
+&lt;InstdAmt Ccy="EUR"&gt;1250.00&lt;/InstdAmt&gt;    correct</code></pre>
+
+  <h2>How to fix it</h2>
+  <p>Set up the export so that it writes amounts with a dot and two decimal places, whatever the language of the computer. Amounts with more decimal places usually come from unrounded calculations and should be rounded before writing. After correcting amounts, <code>CtrlSum</code> in the group header and in the payment block must match the total again.</p>
+
+  <p class="note">The DK messages apply to SEPA credit transfers and SEPA direct debits, the one on the currency to direct debits only. In the settings they belong to the group "Amounts and names".</p>

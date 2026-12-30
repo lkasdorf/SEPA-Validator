@@ -1,0 +1,37 @@
+<!--
+{
+  "id": "iban-check-digits",
+  "lang": "en",
+  "order": 3,
+  "slug": "iban-check-digits-wrong",
+  "title": "Wrong IBAN check digits: find the typo in a SEPA file",
+  "description": "An IBAN with wrong check digits passes schema validation. How the mod-97 check works and how to find the line in the SEPA XML file.",
+  "heading": "IBAN with wrong check digits",
+  "summary": "Swapped digits in an IBAN that the schema does not notice."
+}
+-->
+  <p class="lead">Every IBAN has two check digits in the third and fourth position. They are calculated from the rest of the IBAN and reveal typos. The XSD schema does not recalculate them: an IBAN with swapped digits counts as valid there.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <p>The app recalculates the check digits of every IBAN in the file (mod 97 according to ISO 13616) and reports each mismatch with its line:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">IBAN check digits are wrong (mod-97 check failed); probably a typo.</p><p class="hint">Compare the IBAN with the account holder's details.</p></div>
+      <span class="line">L139</span>
+    </li>
+  </ul>
+
+  <h2>Why the schema does not catch it</h2>
+  <p>The schema only checks the form of the IBAN: two letters for the country, two digits, then letters and digits. A space or a special character is noticed, a swapped pair of digits is not.</p>
+
+  <h2>Example</h2>
+  <p>In the second IBAN the last two digits are swapped. The check digits <code>21</code> then no longer fit:</p>
+  <pre><code>&lt;IBAN&gt;DE21123456780002000457&lt;/IBAN&gt;   correct
+&lt;IBAN&gt;DE21123456780002000475&lt;/IBAN&gt;   wrong check digits</code></pre>
+  <p>Both examples use an invented bank code.</p>
+
+  <h2>How to fix it</h2>
+  <p>Compare the IBAN with the account holder's details, for example the mandate or the invoice, and correct it in the master data. A click on the message jumps to the line with the IBAN. The ↗ button next to an IBAN opens an online check in the browser on request. This sends that one IBAN to the website of the online check and nothing else from the file.</p>
+
+  <p class="note">Correct check digits only mean that the IBAN is arithmetically valid. Whether the account exists and belongs to the named holder cannot be determined by checking a file.</p>

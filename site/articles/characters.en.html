@@ -1,0 +1,61 @@
+<!--
+{
+  "id": "characters",
+  "lang": "en",
+  "order": 4,
+  "slug": "invalid-characters",
+  "title": "Invalid characters in a SEPA file: character set and slashes",
+  "description": "Which characters a SEPA XML file may contain under the German DK rules, what applies to references and IDs, and why a leading or trailing slash is an error.",
+  "heading": "Invalid characters and slashes in references",
+  "summary": "Characters outside the DK character set and slashes at the edge of an ID."
+}
+-->
+  <p class="lead">A SEPA file is written in UTF-8 and could technically contain any character. The usage rules of the German Banking Industry Committee (Deutsche Kreditwirtschaft, DK) allow only a small character set. References and IDs are restricted even further.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <p>The app checks every text value in the file and names the characters that are not allowed:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">Ustrd contains characters outside the DK character set: '_', '@', '€' (DK rules).</p><p class="hint">Allowed are a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /. Banks also accept Ä Ö Ü ä ö ü ß &amp; * $ %. They may replace other characters or reject the file.</p></div>
+      <span class="line">L61</span>
+    </li>
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">MndtId contains characters not allowed in IDs: 'Ä' (DK rules).</p><p class="hint">References and IDs allow only a-z, A-Z, 0-9, space and ' : ? , - ( + . ) /.</p></div>
+      <span class="line">L48</span>
+    </li>
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">EndToEndId 'INV-2027/0042/' must not start or end with '/' or contain '//' (DK rules).</p><p class="hint">This EPC rule (EPC230-15) applies to all references and IDs. Banks may reject the file.</p></div>
+      <span class="line">L44</span>
+    </li>
+  </ul>
+
+  <h2>The rules</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Where</th><th>Allowed characters</th></tr></thead>
+    <tbody>
+      <tr><td>All text fields</td><td><code>a-z A-Z 0-9</code>, space and <code>' : ? , - ( + . ) /</code></td></tr>
+      <tr><td>Text fields other than IDs, for example names and remittance information</td><td>in addition <code>Ä Ö Ü ä ö ü ß &amp; * $ %</code></td></tr>
+      <tr><td>IDs: <code>MsgId</code>, <code>PmtInfId</code>, <code>InstrId</code>, <code>EndToEndId</code>, <code>MndtId</code>, <code>OrgnlMndtId</code></td><td>no <code>/</code> at the start or end, no <code>//</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>The character set comes from Annex 3 of the DK's remote data transfer agreement (DFÜ-Abkommen). The rule on slashes was set by the European Payments Council (EPC230-15).</p>
+
+  <h2>Why the schema does not catch it</h2>
+  <p>For most text fields the ISO schema limits only the length. Remittance information with a euro sign is valid there.</p>
+
+  <h2>Example</h2>
+  <pre><code>&lt;EndToEndId&gt;INV-2027/0042/&lt;/EndToEndId&gt;
+…
+&lt;Ustrd&gt;Invoice_0042 @ 50 € discount&lt;/Ustrd&gt;</code></pre>
+  <p>This version follows the rules:</p>
+  <pre><code>&lt;EndToEndId&gt;INV-2027/0042&lt;/EndToEndId&gt;
+…
+&lt;Ustrd&gt;Invoice 0042, 50 EUR discount&lt;/Ustrd&gt;</code></pre>
+
+  <h2>How to fix it</h2>
+  <p>The message names the element and up to five of the characters found. Names and remittance information can be rewritten in the master data or when the file is generated, for example <code>e</code> for <code>é</code> and <code>EUR</code> for <code>€</code>. For IDs it is usually enough to remove the slash at the edge or replace it with a hyphen.</p>
+
+  <p class="note">The app applies these rules to SEPA credit transfers (pain.001) and SEPA direct debits (pain.008), not to Swiss files, urgent payments or foreign payments. In the settings, the groups "Character set" and "References and IDs" can be switched off if your bank accepts more characters.</p>

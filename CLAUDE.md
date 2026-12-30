@@ -112,10 +112,13 @@ Tauri v2 backend (Rust, `src-tauri/`) + Svelte 5/TypeScript/Vite frontend (`src/
   - The version has a single source: `"version"` in `app/src-tauri/tauri.conf.json`. Bump it with `node scripts/bump-version.mjs X.Y.Z`.
   - The full procedure, the environment and signing-key handling are in `RELEASING.md`.
 - **WinGet** (`winget.yml`, on release `released`): Komac (pinned, checksum checked) opens a PR at microsoft/winget-pkgs that updates `LeonKasdorf.SEPAValidator`. It needs the `WINGET_TOKEN` secret (classic token, `public_repo`) in the `winget` environment.
-- **Website** (`pages.yml`, on pushes to master that touch `site/`, the README screenshots or the icon): publishes `site/` to GitHub Pages at `https://lkasdorf.github.io/SEPA-Validator/` (English, `site/index.html`) and `/de/` (German, `site/de/index.html`).
-  - Plain HTML and one stylesheet, no build step, no scripts, nothing loaded from third parties. The two pages have the same structure; a change to one goes into the other.
-  - The workflow copies `docs/screenshot*.png` and the app icon into `assets/`, so `site/` alone has no images. To preview, repeat the "Assemble" step locally.
-  - The sitemap is `site/sitemap.txt`, because the PII guard rejects `.xml`.
+- **Website** (`pages.yml`, on pushes to master that touch `site/`, the site scripts, the README screenshots or the icon): builds the site with `node scripts/build-site.mjs _site` and publishes it to GitHub Pages at `https://lkasdorf.github.io/SEPA-Validator/` (English) and `/de/` (German).
+  - Plain HTML and one stylesheet, no scripts in the pages, nothing loaded from third parties. The generator (`scripts/site-lib.mjs`) has no dependencies.
+  - The start pages `site/index.html` and `site/de/index.html` are hand-written and have the same structure; a change to one goes into the other.
+  - The help pages (one typical error in a SEPA file each) are generated from `site/articles/<id>.<lang>.html`: a JSON header in an HTML comment (`id`, `lang`, `slug`, `title`, `description`, `heading`, `summary`, `order`), then the body. The generator adds the shared layout, the overview pages (`/help/`, `/de/hilfe/`) and `sitemap.txt`. Every article exists in both languages; the start pages list them by hand. `scripts/site.test.mjs` checks all of that and every internal link.
+  - A help page names only checks the released app really makes, quotes the app's messages word for word, and uses invented example data. Statements about bank behaviour need a source in the rules or the app's hints.
+  - The build copies `docs/screenshot*.png` and the app icon into `assets/`, so `site/` alone has no images. To preview, build into a folder and open its `index.html`.
+  - The sitemap is a generated text file, because the PII guard rejects `.xml`. A new page appears in it by itself; Google and Bing read it from the Search Console and Webmaster Tools.
   - `site/assets/social-preview*.png` (1280x640) are the link preview images of the pages; the English one is also uploaded by hand as the repo's social preview (Settings → General).
 - `claude-review` (separate workflow) only posts a review comment; a green check does not always mean it reviewed.
 
