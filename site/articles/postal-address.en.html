@@ -1,0 +1,56 @@
+<!--
+{
+  "id": "postal-address",
+  "lang": "en",
+  "order": 9,
+  "slug": "postal-address-town-and-country",
+  "title": "Postal address in a SEPA file: town (TwnNm) and country (Ctry) missing",
+  "description": "From pain.001.001.09 and pain.008.001.08 on, a postal address needs at least town and country and at most two AdrLine. What a valid address looks like.",
+  "heading": "Postal address without town and country",
+  "summary": "PstlAdr made of address lines only, without TwnNm and Ctry, or with more than two AdrLine."
+}
+-->
+  <p class="lead">In the new format versions pain.001.001.09 and pain.008.001.08 an address made of free address lines is no longer enough. A postal address (<code>PstlAdr</code>) must give at least the town and the country in their own elements.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <ul class="log">
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">Dbtr/PstlAdr has no TwnNm and Ctry (DK rules).</p><p class="hint">From pain.001.001.09 and pain.008.001.08 on (GBIC_5, since 5 Oct 2025) a postal address needs at least the town (TwnNm) and country (Ctry). Up to 2 AdrLine may add the rest, e.g. street and number.</p></div>
+      <span class="line">L71</span>
+    </li>
+    <li>
+      <span class="badge err">Error</span>
+      <div><p class="msg">Cdtr/PstlAdr has 3 AdrLine; DK allows at most 2 (DK rules).</p><p class="hint">Put street, building number and postcode in their own elements (StrtNm, BldgNb, PstCd) and keep at most 2 AdrLine.</p></div>
+      <span class="line">L35</span>
+    </li>
+  </ul>
+  <p>Each affected address gets its own message with its line.</p>
+
+  <h2>The rules</h2>
+  <ul>
+    <li>A postal address contains at least <code>TwnNm</code> (town) and <code>Ctry</code> (country).</li>
+    <li>It contains at most two <code>AdrLine</code>.</li>
+    <li>Street, building number and postcode have their own elements: <code>StrtNm</code>, <code>BldgNb</code>, <code>PstCd</code>.</li>
+  </ul>
+  <p>These requirements are in the usage rules of the German Banking Industry Committee (Deutsche Kreditwirtschaft, DK) for these format versions. The ISO schema does not demand them: every element of the address is optional there.</p>
+
+  <h2>Example</h2>
+  <p>This address consists of address lines only:</p>
+  <pre><code>&lt;PstlAdr&gt;
+  &lt;AdrLine&gt;12 Sample Road&lt;/AdrLine&gt;
+  &lt;AdrLine&gt;12345 Sampletown&lt;/AdrLine&gt;
+&lt;/PstlAdr&gt;</code></pre>
+  <p>This version follows the rules:</p>
+  <pre><code>&lt;PstlAdr&gt;
+  &lt;StrtNm&gt;Sample Road&lt;/StrtNm&gt;
+  &lt;BldgNb&gt;12&lt;/BldgNb&gt;
+  &lt;PstCd&gt;12345&lt;/PstCd&gt;
+  &lt;TwnNm&gt;Sampletown&lt;/TwnNm&gt;
+  &lt;Ctry&gt;DE&lt;/Ctry&gt;
+&lt;/PstlAdr&gt;</code></pre>
+
+  <h2>How to fix it</h2>
+  <p>The addresses must be stored field by field in the master data. If there is only free text, the file cannot be generated reliably. If <code>PstlAdr</code> is missing altogether, these two rules do not apply.</p>
+
+  <p class="note">The app applies these rules only to the format versions pain.001.001.09 and pain.008.001.08 and only to SEPA files. In the settings the messages belong to the group "Addresses and remittance information".</p>

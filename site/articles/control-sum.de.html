@@ -1,0 +1,57 @@
+<!--
+{
+  "id": "control-sum",
+  "lang": "de",
+  "order": 2,
+  "slug": "kontrollsumme-anzahl-transaktionen",
+  "title": "SEPA-Datei: Kontrollsumme (CtrlSum) oder Anzahl (NbOfTxs) falsch",
+  "description": "CtrlSum oder NbOfTxs passen nicht zu den Transaktionen der SEPA-Datei? Was die Werte bedeuten, warum das Schema nicht hilft und wie man die Abweichung findet.",
+  "heading": "Kontrollsumme oder Anzahl passt nicht zu den Transaktionen",
+  "summary": "CtrlSum und NbOfTxs stimmen nicht mit den tatsächlichen Buchungen überein."
+}
+-->
+  <p class="lead">Eine SEPA-Datei nennt in <code>NbOfTxs</code> die Anzahl und in <code>CtrlSum</code> die Summe ihrer Transaktionen. Beide Werte stehen im Kopf der Datei (<code>GrpHdr</code>) und können zusätzlich in jedem Zahlungsblock (<code>PmtInf</code>) stehen. Passen sie nicht zu den tatsächlichen Buchungen, ist die Datei in sich widersprüchlich.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Die App zählt die Transaktionen und addiert ihre Beträge, für die ganze Datei und für jeden Zahlungsblock. Wo ein Kontrollwert angegeben ist, vergleicht sie ihn mit dem Ergebnis:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">GrpHdr/NbOfTxs ist 12, aber die Datei enthält 11 Transaktionen.</p><p class="hint">Banken lehnen Dateien meist ab, deren Kontrollwerte nicht zu den Transaktionen passen.</p></div>
+      <span class="line">Z. 7</span>
+    </li>
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">PmtInf/CtrlSum ist 1500.00, aber die Beträge in diesem Zahlungsblock ergeben 1410.10.</p><p class="hint">Banken lehnen Dateien meist ab, deren Kontrollwerte nicht zu den Transaktionen passen.</p></div>
+      <span class="line">Z. 19</span>
+    </li>
+  </ul>
+  <p>Eine Kontrollsumme mit mehr als zwei Nachkommastellen meldet die App nach den Belegungsregeln der Deutschen Kreditwirtschaft (DK) als Fehler, zum Beispiel <code>CtrlSum 1410.105 hat mehr als 2 Nachkommastellen (DK-Regeln).</code></p>
+
+  <h2>Warum das Schema den Fehler nicht findet</h2>
+  <p>Das XSD-Schema prüft nur, ob in <code>NbOfTxs</code> und <code>CtrlSum</code> Zahlen stehen. Zählen und addieren kann ein Schema nicht. Eine Datei mit falscher Kontrollsumme ist deshalb schemakonform.</p>
+
+  <h2>Beispiel</h2>
+  <p>Der Zahlungsblock kündigt zwei Transaktionen über zusammen 150,00 EUR an, enthält aber 89,90 EUR und 50,10 EUR:</p>
+  <pre><code>&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;BEITRAEGE-2027-01&lt;/PmtInfId&gt;
+  &lt;NbOfTxs&gt;2&lt;/NbOfTxs&gt;
+  &lt;CtrlSum&gt;150.00&lt;/CtrlSum&gt;
+  …
+  &lt;InstdAmt Ccy="EUR"&gt;89.90&lt;/InstdAmt&gt;
+  …
+  &lt;InstdAmt Ccy="EUR"&gt;50.10&lt;/InstdAmt&gt;
+&lt;/PmtInf&gt;</code></pre>
+  <p>Richtig wäre <code>&lt;CtrlSum&gt;140.00&lt;/CtrlSum&gt;</code>.</p>
+
+  <h2>Woher die Abweichung kommen kann</h2>
+  <ul>
+    <li>Eine Transaktion wurde von Hand gelöscht oder ergänzt, die Kontrollwerte blieben stehen.</li>
+    <li>Der Wert im Dateikopf wurde angepasst, der im Zahlungsblock nicht, oder umgekehrt.</li>
+    <li>Ein Betrag wurde nachträglich geändert.</li>
+  </ul>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die Meldung nennt beide Zahlen: den angegebenen Wert und den, den die App errechnet hat. Fehlt eine Transaktion, hilft der Reiter „Transaktionen“ der App mit einer Zeile je Transaktion. Am sichersten ist es, die Datei im erzeugenden Programm neu zu schreiben, statt die Kontrollwerte von Hand anzupassen.</p>
+
+  <p class="note">Die Abweichung ist in der App eine Warnung, weil das Schema sie zulässt. Der Hinweis der App sagt, womit zu rechnen ist: Banken lehnen solche Dateien meist ab.</p>

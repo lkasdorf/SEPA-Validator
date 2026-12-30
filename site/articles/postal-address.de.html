@@ -1,0 +1,56 @@
+<!--
+{
+  "id": "postal-address",
+  "lang": "de",
+  "order": 9,
+  "slug": "adresse-ort-land",
+  "title": "Adresse in der SEPA-Datei: Ort (TwnNm) und Land (Ctry) fehlen",
+  "description": "Ab pain.001.001.09 und pain.008.001.08 braucht eine Postadresse mindestens Ort und Land und höchstens zwei AdrLine. So sieht eine gültige Adresse aus.",
+  "heading": "Postadresse ohne Ort und Land",
+  "summary": "PstlAdr nur aus Adresszeilen, ohne TwnNm und Ctry, oder mit mehr als zwei AdrLine."
+}
+-->
+  <p class="lead">In den neuen Formatversionen pain.001.001.09 und pain.008.001.08 reicht eine Adresse aus freien Adresszeilen nicht mehr. Wer eine Postadresse (<code>PstlAdr</code>) angibt, muss mindestens den Ort und das Land in eigenen Elementen nennen.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">Dbtr/PstlAdr hat kein TwnNm und Ctry (DK-Regeln).</p><p class="hint">Ab pain.001.001.09 und pain.008.001.08 (GBIC_5, seit 05.10.2025) braucht eine Postadresse mindestens den Ort (TwnNm) und das Land (Ctry). Bis zu 2 AdrLine dürfen den Rest ergänzen, z. B. Straße und Hausnummer.</p></div>
+      <span class="line">Z. 71</span>
+    </li>
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">Cdtr/PstlAdr hat 3 AdrLine; die DK erlaubt höchstens 2 (DK-Regeln).</p><p class="hint">Straße, Hausnummer und Postleitzahl in eigene Elemente schreiben (StrtNm, BldgNb, PstCd) und höchstens 2 AdrLine behalten.</p></div>
+      <span class="line">Z. 35</span>
+    </li>
+  </ul>
+  <p>Jede betroffene Adresse bekommt eine eigene Meldung mit ihrer Zeile.</p>
+
+  <h2>Die Regeln</h2>
+  <ul>
+    <li>Eine Postadresse enthält mindestens <code>TwnNm</code> (Ort) und <code>Ctry</code> (Land).</li>
+    <li>Sie enthält höchstens zwei <code>AdrLine</code>.</li>
+    <li>Straße, Hausnummer und Postleitzahl haben eigene Elemente: <code>StrtNm</code>, <code>BldgNb</code>, <code>PstCd</code>.</li>
+  </ul>
+  <p>Die Vorgaben stehen in den Belegungsregeln der Deutschen Kreditwirtschaft (DK) für diese Formatversionen. Das ISO-Schema verlangt sie nicht: Dort ist jedes Element der Adresse freiwillig.</p>
+
+  <h2>Beispiel</h2>
+  <p>Diese Adresse besteht nur aus Adresszeilen:</p>
+  <pre><code>&lt;PstlAdr&gt;
+  &lt;AdrLine&gt;Musterweg 12&lt;/AdrLine&gt;
+  &lt;AdrLine&gt;12345 Musterstadt&lt;/AdrLine&gt;
+&lt;/PstlAdr&gt;</code></pre>
+  <p>So erfüllt sie die Regeln:</p>
+  <pre><code>&lt;PstlAdr&gt;
+  &lt;StrtNm&gt;Musterweg&lt;/StrtNm&gt;
+  &lt;BldgNb&gt;12&lt;/BldgNb&gt;
+  &lt;PstCd&gt;12345&lt;/PstCd&gt;
+  &lt;TwnNm&gt;Musterstadt&lt;/TwnNm&gt;
+  &lt;Ctry&gt;DE&lt;/Ctry&gt;
+&lt;/PstlAdr&gt;</code></pre>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die Adressen müssen in den Stammdaten nach Feldern getrennt vorliegen. Steht dort nur ein Freitext, lässt sich die Datei nicht zuverlässig richtig erzeugen. Fehlt <code>PstlAdr</code> ganz, greifen diese beiden Regeln nicht.</p>
+
+  <p class="note">Die App prüft diese Regeln nur bei den Formatversionen pain.001.001.09 und pain.008.001.08 und nur bei SEPA-Dateien. Die Meldungen gehören in den Einstellungen zur Gruppe „Adressen und Verwendungszweck“.</p>

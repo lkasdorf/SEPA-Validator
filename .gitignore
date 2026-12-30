@@ -16,3 +16,6 @@ AGENTS.md
 
 # Claude Code local config / skills / plugins (user-local)
 .claude/
+
+# Website build output (node scripts/build-site.mjs)
+_site/

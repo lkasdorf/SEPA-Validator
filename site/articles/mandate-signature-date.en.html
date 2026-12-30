@@ -1,0 +1,62 @@
+<!--
+{
+  "id": "mandate-signature-date",
+  "lang": "en",
+  "order": 1,
+  "slug": "mandate-signature-date-in-the-future",
+  "title": "Mandate signature date in the future (DtOfSgntr): how to find it",
+  "description": "DtOfSgntr in a SEPA direct debit lies in the future or after the collection date? Why the schema lets it pass and how to correct it.",
+  "heading": "Mandate signature date is in the future",
+  "summary": "DtOfSgntr in the future, after the collection date or with a mistyped year."
+}
+-->
+  <p class="lead">In a SEPA direct debit (pain.008), <code>DtOfSgntr</code> is the day the debtor signed the mandate. A date in the future or after the collection cannot be right. The XSD schema still does not notice it.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <p>The app compares every <code>DtOfSgntr</code> with today's date and with the collection date (<code>ReqdColltnDt</code>) of its payment block. Each wrong date gets its own warning with its line:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">Mandate signature date 2027-11-30 is in the future.</p><p class="hint">DtOfSgntr is the day the debtor signed the mandate, so it lies before the collection. Check the date against the mandate.</p></div>
+      <span class="line">L94</span>
+    </li>
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">Mandate signature date 2026-12-20 is after the collection date 2026-12-15.</p><p class="hint">DtOfSgntr is the day the debtor signed the mandate, so it lies before the collection. Check the date against the mandate.</p></div>
+      <span class="line">L131</span>
+    </li>
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">Mandate signature date 0226-12-15 is implausibly old.</p><p class="hint">Direct debit mandates did not exist before the 1960s, so the year is probably a typo (e.g. 0226 for 2026). Check the date against the mandate.</p></div>
+      <span class="line">L168</span>
+    </li>
+  </ul>
+
+  <h2>Why the schema does not catch it</h2>
+  <p>For <code>DtOfSgntr</code> the schema checks the form only: a valid date written as <code>YYYY-MM-DD</code>. <code>9999-12-31</code> and <code>0226-12-15</code> are valid in that sense. Whether the date fits the collection is something an XSD cannot express. The file therefore counts as schema-valid although the value is wrong.</p>
+
+  <h2>Example</h2>
+  <p>The collection is due on 15 January 2027, but the mandate is said to be signed in November 2027:</p>
+  <pre><code>&lt;ReqdColltnDt&gt;2027-01-15&lt;/ReqdColltnDt&gt;
+…
+&lt;MndtRltdInf&gt;
+  &lt;MndtId&gt;MANDATE-2305&lt;/MndtId&gt;
+  &lt;DtOfSgntr&gt;2027-11-30&lt;/DtOfSgntr&gt;
+&lt;/MndtRltdInf&gt;</code></pre>
+  <p>Correct is the date written on the mandate:</p>
+  <pre><code>&lt;MndtRltdInf&gt;
+  &lt;MndtId&gt;MANDATE-2305&lt;/MndtId&gt;
+  &lt;DtOfSgntr&gt;2025-06-02&lt;/DtOfSgntr&gt;
+&lt;/MndtRltdInf&gt;</code></pre>
+
+  <h2>Where such dates can come from</h2>
+  <ul>
+    <li>A typo in the year, such as <code>0226</code> for <code>2026</code>.</li>
+    <li>A placeholder like <code>9999-12-31</code> that was never replaced by the real date.</li>
+    <li>Software that writes another date into the field instead of the mandate date.</li>
+  </ul>
+
+  <h2>How to fix it</h2>
+  <p>Check the date against the signed mandate and correct it in the master data the file is generated from. If you only edit the XML file, the next file has the same error. An old date alone is not an error: the app only warns about dates before 1960.</p>
+
+  <p class="note">The message is a warning, not an error: the file stays schema-valid. Whether a bank accepts it is decided by the bank's own checks. "Today" is the date of the computer the app runs on.</p>

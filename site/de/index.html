@@ -55,6 +55,7 @@
       <a href="#formate">Formate</a>
       <a href="#installation">Installation</a>
       <a href="#fragen">Fragen</a>
+      <a href="hilfe/">Hilfe</a>
       <a href="https://github.com/lkasdorf/SEPA-Validator">GitHub</a>
       <a class="lang" href="../" hreflang="en" lang="en">English</a>
     </nav>
@@ -145,6 +146,25 @@
         <span class="line">Z. 139</span>
       </li>
     </ul>
+  </div>
+</section>
+
+<section id="fehler">
+  <div class="wrap">
+    <h2>Typische Fehler in SEPA-Dateien</h2>
+    <p class="intro">Eine Datei kann dem Schema entsprechen und trotzdem bei der Bank scheitern. Jede Seite erklärt einen Fehler mit der Meldung der App und einem Beispiel.</p>
+    <ul class="topics">
+      <li><a href="hilfe/unterschriftsdatum-mandat/">Unterschriftsdatum des Mandats liegt in der Zukunft</a><span>DtOfSgntr in der Zukunft, nach dem Einzug oder mit vertipptem Jahr.</span></li>
+      <li><a href="hilfe/kontrollsumme-anzahl-transaktionen/">Kontrollsumme oder Anzahl passt nicht zu den Transaktionen</a><span>CtrlSum und NbOfTxs stimmen nicht mit den tatsächlichen Buchungen überein.</span></li>
+      <li><a href="hilfe/iban-pruefziffer-falsch/">IBAN mit falscher Prüfziffer</a><span>Ein Zahlendreher in der IBAN, den das Schema nicht erkennt.</span></li>
+      <li><a href="hilfe/unerlaubte-zeichen/">Unerlaubte Zeichen und Schrägstriche in Referenzen</a><span>Zeichen außerhalb des DK-Zeichensatzes und Schrägstriche am Rand einer ID.</span></li>
+      <li><a href="hilfe/betrag-komma-nachkommastellen/">Betrag mit Komma oder zu vielen Nachkommastellen</a><span>Dezimalkomma, Tausenderpunkt, mehr als zwei Nachkommastellen oder 0,00 EUR.</span></li>
+      <li><a href="hilfe/glaeubiger-id-pruefziffer/">Gläubiger-ID mit falschem Format oder falscher Prüfziffer</a><span>Die Gläubiger-Identifikationsnummer in CdtrSchmeId ist vertippt oder falsch aufgebaut.</span></li>
+      <li><a href="hilfe/core-b2b-gemischt/">CORE und B2B in einer Lastschriftdatei gemischt</a><span>Basis- und Firmenlastschriften in einer Datei oder ein unzulässiger Wert in LclInstrm.</span></li>
+      <li><a href="hilfe/ausfuehrungsdatum-vergangenheit/">Ausführungs- oder Einzugsdatum liegt in der Vergangenheit</a><span>ReqdExctnDt oder ReqdColltnDt ist beim Einreichen schon vorbei.</span></li>
+      <li><a href="hilfe/adresse-ort-land/">Postadresse ohne Ort und Land</a><span>PstlAdr nur aus Adresszeilen, ohne TwnNm und Ctry, oder mit mehr als zwei AdrLine.</span></li>
+    </ul>
+    <p class="more"><a href="hilfe/">Alle Hilfeseiten</a></p>
   </div>
 </section>
 

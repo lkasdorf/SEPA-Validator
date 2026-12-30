@@ -1,0 +1,37 @@
+<!--
+{
+  "id": "iban-check-digits",
+  "lang": "de",
+  "order": 3,
+  "slug": "iban-pruefziffer-falsch",
+  "title": "IBAN-Prüfziffer falsch: Tippfehler in der SEPA-Datei finden",
+  "description": "Eine IBAN mit falscher Prüfziffer besteht die Schemaprüfung. So funktioniert die Mod-97-Prüfung und so findet man die betroffene Zeile in der SEPA-XML-Datei.",
+  "heading": "IBAN mit falscher Prüfziffer",
+  "summary": "Ein Zahlendreher in der IBAN, den das Schema nicht erkennt."
+}
+-->
+  <p class="lead">Jede IBAN enthält an dritter und vierter Stelle zwei Prüfziffern. Sie werden aus dem Rest der IBAN berechnet und decken Tippfehler auf. Das XSD-Schema rechnet sie nicht nach: Eine IBAN mit Zahlendreher gilt dort als gültig.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Die App rechnet die Prüfziffern jeder IBAN der Datei nach (Mod 97 nach ISO 13616) und meldet jede Abweichung mit ihrer Zeile:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warnung</span>
+      <div><p class="msg">Die IBAN-Prüfziffern sind falsch (Mod-97-Prüfung fehlgeschlagen); vermutlich ein Tippfehler.</p><p class="hint">Die IBAN mit den Angaben des Kontoinhabers vergleichen.</p></div>
+      <span class="line">Z. 139</span>
+    </li>
+  </ul>
+
+  <h2>Warum das Schema den Fehler nicht findet</h2>
+  <p>Das Schema prüft nur die Form der IBAN: zwei Buchstaben für das Land, zwei Ziffern, danach Buchstaben und Ziffern. Ein Leerzeichen oder ein Sonderzeichen fällt dabei auf, ein vertauschtes Ziffernpaar nicht.</p>
+
+  <h2>Beispiel</h2>
+  <p>In der zweiten IBAN sind die beiden letzten Ziffern vertauscht. Die Prüfziffern <code>21</code> passen dann nicht mehr:</p>
+  <pre><code>&lt;IBAN&gt;DE21123456780002000457&lt;/IBAN&gt;   richtig
+&lt;IBAN&gt;DE21123456780002000475&lt;/IBAN&gt;   Prüfziffern falsch</code></pre>
+  <p>Beide Beispiele verwenden eine erfundene Bankleitzahl.</p>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die IBAN mit den Angaben des Kontoinhabers vergleichen, etwa mit dem Mandat oder der Rechnung, und in den Stammdaten korrigieren. Ein Klick auf die Meldung springt in der App zur Zeile mit der IBAN. Die Schaltfläche ↗ neben einer IBAN öffnet auf Wunsch eine Online-Prüfung im Browser. Dabei geht diese eine IBAN an die Website der Online-Prüfung, sonst nichts aus der Datei.</p>
+
+  <p class="note">Stimmen die Prüfziffern, ist die IBAN nur rechnerisch gültig. Ob das Konto existiert und dem genannten Inhaber gehört, kann keine Dateiprüfung feststellen.</p>

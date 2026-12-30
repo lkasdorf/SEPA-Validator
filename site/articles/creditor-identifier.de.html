@@ -1,0 +1,55 @@
+<!--
+{
+  "id": "creditor-identifier",
+  "lang": "de",
+  "order": 6,
+  "slug": "glaeubiger-id-pruefziffer",
+  "title": "Gläubiger-ID ungültig: Aufbau und Prüfziffer in der pain.008",
+  "description": "Wie eine Gläubiger-Identifikationsnummer aufgebaut ist, wie die Prüfziffer berechnet wird und wo sie in der SEPA-Lastschriftdatei steht (CdtrSchmeId).",
+  "heading": "Gläubiger-ID mit falschem Format oder falscher Prüfziffer",
+  "summary": "Die Gläubiger-Identifikationsnummer in CdtrSchmeId ist vertippt oder falsch aufgebaut."
+}
+-->
+  <p class="lead">Wer SEPA-Lastschriften einzieht, braucht eine Gläubiger-Identifikationsnummer (Gläubiger-ID, englisch Creditor Identifier, CI). Sie steht in jeder Lastschriftdatei (pain.008) im Element <code>CdtrSchmeId</code>. Das XSD-Schema rechnet ihre Prüfziffern nicht nach. Ein Tippfehler fällt dort nicht auf.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <p>Die App prüft Aufbau und Prüfziffern jeder Gläubiger-ID. Jede ungültige ID meldet sie einmal:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">Gläubiger-ID 'DE97ZZZ09999999999' hat ein falsches Format oder falsche Prüfziffern (DK-Regeln).</p><p class="hint">Eine Gläubiger-ID besteht aus dem Ländercode, 2 Prüfziffern (MOD 97-10 über den nationalen Teil und den Ländercode), einer 3-stelligen Geschäftsbereichskennung aus Buchstaben oder Ziffern (meist ZZZ) und der nationalen ID, z. B. DE98ZZZ09999999999.</p></div>
+      <span class="line">Z. 33</span>
+    </li>
+  </ul>
+
+  <h2>Aufbau der Gläubiger-ID</h2>
+  <p>Am Beispiel der ID <code>DE98ZZZ09999999999</code>:</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Stellen</th><th>Inhalt</th><th>Im Beispiel</th></tr></thead>
+    <tbody>
+      <tr><td>1 bis 2</td><td>Ländercode</td><td><code>DE</code></td></tr>
+      <tr><td>3 bis 4</td><td>Prüfziffern</td><td><code>98</code></td></tr>
+      <tr><td>5 bis 7</td><td>Geschäftsbereichskennung aus Buchstaben oder Ziffern, meist <code>ZZZ</code></td><td><code>ZZZ</code></td></tr>
+      <tr><td>ab 8</td><td>nationale ID</td><td><code>09999999999</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Die Prüfziffern werden wie bei der IBAN nach MOD 97-10 berechnet, und zwar über die nationale ID und den Ländercode. Die Geschäftsbereichskennung geht nicht in die Rechnung ein. Sie darf deshalb frei gewählt werden, ohne dass sich die Prüfziffern ändern.</p>
+
+  <h2>Beispiel</h2>
+  <pre><code>&lt;CdtrSchmeId&gt;
+  &lt;Id&gt;
+    &lt;PrvtId&gt;
+      &lt;Othr&gt;
+        &lt;Id&gt;DE98ZZZ09999999999&lt;/Id&gt;
+        &lt;SchmeNm&gt;
+          &lt;Prtry&gt;SEPA&lt;/Prtry&gt;
+        &lt;/SchmeNm&gt;
+      &lt;/Othr&gt;
+    &lt;/PrvtId&gt;
+  &lt;/Id&gt;
+&lt;/CdtrSchmeId&gt;</code></pre>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die Gläubiger-ID mit dem Bescheid der Stelle vergleichen, die sie vergeben hat. In Deutschland ist das die Deutsche Bundesbank. Steht sie in jedem Zahlungsblock oder in jeder Transaktion, meldet die App dieselbe falsche ID trotzdem nur einmal, an der ersten Fundstelle.</p>
+
+  <p class="note">Die Prüfung sagt nur, dass die ID rechnerisch stimmt. Ob sie vergeben ist und zum Einreicher gehört, weiß nur die Bank. Die Meldung gehört in den Einstellungen zur Gruppe „Gläubiger-ID und Mandat“.</p>

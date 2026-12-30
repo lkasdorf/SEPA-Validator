@@ -1,0 +1,66 @@
+<!--
+{
+  "id": "core-b2b",
+  "lang": "de",
+  "order": 7,
+  "slug": "core-b2b-gemischt",
+  "title": "CORE und B2B in einer pain.008 gemischt: Lastschriftart (LclInstrm)",
+  "description": "Eine SEPA-Lastschriftdatei darf Basislastschriften (CORE) und Firmenlastschriften (B2B) nicht mischen. Was LclInstrm enthalten darf und wie man die Datei trennt.",
+  "heading": "CORE und B2B in einer Lastschriftdatei gemischt",
+  "summary": "Basis- und Firmenlastschriften in einer Datei oder ein unzulässiger Wert in LclInstrm."
+}
+-->
+  <p class="lead">Das Element <code>LclInstrm</code> legt in einer Lastschriftdatei (pain.008) die Art der Lastschrift fest: <code>CORE</code> für die SEPA-Basislastschrift, <code>B2B</code> für die SEPA-Firmenlastschrift. Nach den Belegungsregeln der Deutschen Kreditwirtschaft (DK) darf eine Datei nur eine der beiden Arten enthalten.</p>
+
+  <h2>Was SEPA Validator meldet</h2>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">LclInstrm B2B ist mit CORE gemischt (Zeile 24); eine pain.008 darf CORE- und B2B-Lastschriften nicht mischen (DK-Regeln).</p><p class="hint">CORE- und B2B-Lastschriften in getrennte Dateien schreiben.</p></div>
+      <span class="line">Z. 118</span>
+    </li>
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">LclInstrm Cd 'COR1' ist nicht erlaubt; eine SEPA-Lastschrift hat Cd CORE oder B2B (DK-Regeln).</p><p class="hint">CORE für SEPA-Basislastschriften und B2B für SEPA-Firmenlastschriften verwenden.</p></div>
+      <span class="line">Z. 24</span>
+    </li>
+  </ul>
+  <p>Die erste Meldung nennt beide Fundstellen: die Zeile mit dem abweichenden Wert und die Zeile, in der die andere Art zuerst vorkommt.</p>
+
+  <h2>Warum das Schema den Fehler nicht findet</h2>
+  <p>Das Schema prüft jeden Zahlungsblock (<code>PmtInf</code>) für sich. Dass ein Block <code>CORE</code> und der nächste <code>B2B</code> enthält, widerspricht keiner Schemaregel. Die Vorgabe gilt für die Datei als Ganzes und steht deshalb nur in den DK-Regeln.</p>
+
+  <h2>Beispiel</h2>
+  <pre><code>&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;BEITRAEGE-PRIVAT&lt;/PmtInfId&gt;
+  &lt;PmtTpInf&gt;
+    &lt;SvcLvl&gt;&lt;Cd&gt;SEPA&lt;/Cd&gt;&lt;/SvcLvl&gt;
+    &lt;LclInstrm&gt;&lt;Cd&gt;CORE&lt;/Cd&gt;&lt;/LclInstrm&gt;
+    &lt;SeqTp&gt;RCUR&lt;/SeqTp&gt;
+  &lt;/PmtTpInf&gt;
+  …
+&lt;/PmtInf&gt;
+&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;BEITRAEGE-FIRMEN&lt;/PmtInfId&gt;
+  &lt;PmtTpInf&gt;
+    &lt;SvcLvl&gt;&lt;Cd&gt;SEPA&lt;/Cd&gt;&lt;/SvcLvl&gt;
+    &lt;LclInstrm&gt;&lt;Cd&gt;B2B&lt;/Cd&gt;&lt;/LclInstrm&gt;
+    &lt;SeqTp&gt;RCUR&lt;/SeqTp&gt;
+  &lt;/PmtTpInf&gt;
+  …
+&lt;/PmtInf&gt;</code></pre>
+
+  <h2>So lässt sich der Fehler beheben</h2>
+  <p>Die Lastschriften nach ihrer Art in zwei Dateien schreiben, jede mit eigenem Dateikopf, eigener <code>MsgId</code> und eigenen Kontrollwerten. Welche Art eine Lastschrift hat, ergibt sich aus dem Mandat. Die Zuordnung gehört deshalb zum Mandat in den Stammdaten.</p>
+
+  <h2>Bei Überweisungen</h2>
+  <p>In einer SEPA-Überweisung (pain.001) erlaubt die App in <code>LclInstrm</code> nur <code>INST</code> für die Echtzeitüberweisung. Bei einer normalen Überweisung fehlt das Element:</p>
+  <ul class="log">
+    <li>
+      <span class="badge err">Fehler</span>
+      <div><p class="msg">LclInstrm Cd 'CORE' ist in einer SEPA-Überweisung nicht erlaubt; nur Cd INST (Echtzeitüberweisung) (DK-Regeln).</p><p class="hint">LclInstrm bei einer normalen SEPA-Überweisung weglassen.</p></div>
+      <span class="line">Z. 21</span>
+    </li>
+  </ul>
+
+  <p class="note">Die Meldungen gehören in den Einstellungen zur Gruppe „Zahlungsart und Ebenen“.</p>

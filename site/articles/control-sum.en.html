@@ -1,0 +1,57 @@
+<!--
+{
+  "id": "control-sum",
+  "lang": "en",
+  "order": 2,
+  "slug": "control-sum-number-of-transactions",
+  "title": "SEPA file: control sum (CtrlSum) or NbOfTxs does not match",
+  "description": "CtrlSum or NbOfTxs does not match the transactions of a SEPA file? What the values mean, why the schema does not help and how to find the difference.",
+  "heading": "Control sum or number of transactions does not match",
+  "summary": "CtrlSum and NbOfTxs differ from the actual transactions."
+}
+-->
+  <p class="lead">A SEPA file states the number of its transactions in <code>NbOfTxs</code> and their total in <code>CtrlSum</code>. Both values are in the group header (<code>GrpHdr</code>) and can also be given in each payment block (<code>PmtInf</code>). If they do not match the actual transactions, the file contradicts itself.</p>
+
+  <h2>What SEPA Validator reports</h2>
+  <p>The app counts the transactions and adds up their amounts, for the whole file and for each payment block. Where a control value is given, it compares it with the result:</p>
+  <ul class="log">
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">GrpHdr/NbOfTxs is 12, but the file contains 11 transactions.</p><p class="hint">Banks usually reject a file whose control values don't match its transactions.</p></div>
+      <span class="line">L7</span>
+    </li>
+    <li>
+      <span class="badge warn">Warning</span>
+      <div><p class="msg">PmtInf/CtrlSum is 1500.00, but the amounts in this payment block add up to 1410.10.</p><p class="hint">Banks usually reject a file whose control values don't match its transactions.</p></div>
+      <span class="line">L19</span>
+    </li>
+  </ul>
+  <p>A control sum with more than two decimal places is an error under the usage rules of the German Banking Industry Committee (Deutsche Kreditwirtschaft, DK), for example <code>CtrlSum 1410.105 has more than 2 decimal places (DK rules).</code></p>
+
+  <h2>Why the schema does not catch it</h2>
+  <p>The XSD schema only checks that <code>NbOfTxs</code> and <code>CtrlSum</code> contain numbers. A schema cannot count or add. A file with a wrong control sum is therefore schema-valid.</p>
+
+  <h2>Example</h2>
+  <p>The payment block announces two transactions totalling EUR 150.00, but contains EUR 89.90 and EUR 50.10:</p>
+  <pre><code>&lt;PmtInf&gt;
+  &lt;PmtInfId&gt;FEES-2027-01&lt;/PmtInfId&gt;
+  &lt;NbOfTxs&gt;2&lt;/NbOfTxs&gt;
+  &lt;CtrlSum&gt;150.00&lt;/CtrlSum&gt;
+  …
+  &lt;InstdAmt Ccy="EUR"&gt;89.90&lt;/InstdAmt&gt;
+  …
+  &lt;InstdAmt Ccy="EUR"&gt;50.10&lt;/InstdAmt&gt;
+&lt;/PmtInf&gt;</code></pre>
+  <p>Correct would be <code>&lt;CtrlSum&gt;140.00&lt;/CtrlSum&gt;</code>.</p>
+
+  <h2>Where the difference can come from</h2>
+  <ul>
+    <li>A transaction was deleted or added by hand and the control values were left as they were.</li>
+    <li>The value in the group header was adjusted but not the one in the payment block, or the other way round.</li>
+    <li>An amount was changed afterwards.</li>
+  </ul>
+
+  <h2>How to fix it</h2>
+  <p>The message gives both numbers: the stated value and the one the app calculated. If a transaction is missing, the app's Transactions tab helps, with one row per transaction. The safest way is to write the file again in the program that produced it instead of adjusting the control values by hand.</p>
+
+  <p class="note">The mismatch is a warning in the app because the schema allows it. The app's hint says what to expect: banks usually reject such files.</p>
